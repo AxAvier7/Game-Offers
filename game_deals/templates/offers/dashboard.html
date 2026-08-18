@@ -1,0 +1,53 @@
+{% extends "offers/base.html" %}
+{% block title %}Dashboard - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#128200; Your Dashboard</h2>
+    <form method="post" action="{% url 'refresh_deals' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">&#128260; Refresh Deals</button>
+    </form>
+</div>
+
+{% if not subscribed_stores %}
+<div class="empty-state">
+    <div class="icon">&#128722;</div>
+    <h3>No stores selected yet</h3>
+    <p style="margin-bottom:1rem;">Choose which stores you want to track deals from.</p>
+    <a href="{% url 'store_selection' %}" class="btn btn-primary">Select Stores</a>
+</div>
+{% elif not deals %}
+<div class="empty-state">
+    <div class="icon">&#128270;</div>
+    <h3>No deals found matching your criteria</h3>
+    <p style="margin-bottom:1rem;">Try lowering your minimum discount or adding more stores.</p>
+    <a href="{% url 'store_selection' %}" class="btn btn-secondary">Adjust Settings</a>
+</div>
+{% else %}
+<div class="deals-grid">
+    {% for game in deals %}
+    <div class="deal-card">
+        {% if game.image_url %}
+        <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="deal-card-body">
+            <span class="deal-store" style="background:{{ game.store.color }};">{{ game.store.name }}</span>
+            <h3>{{ game.name }}</h3>
+            <div class="deal-prices">
+                <span class="deal-current">${{ game.current_price }}</span>
+                <span class="deal-original">${{ game.normal_price }}</span>
+                <span class="deal-discount">-{{ game.discount_percent }}%</span>
+            </div>
+        </div>
+        <div class="deal-card-footer">
+            <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
+            {% if game.deal_url %}
+            <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

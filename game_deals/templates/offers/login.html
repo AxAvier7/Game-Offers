@@ -1,0 +1,28 @@
+{% extends "offers/base.html" %}
+{% block title %}Login - GameDeals{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>&#127918; Welcome Back</h1>
+    <p class="subtitle">Log in to see your game deals</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_username">Username</label>
+            <input type="text" name="username" id="id_username" class="form-control" placeholder="Enter username" required autofocus>
+        </div>
+        <div class="form-group">
+            <label for="id_password">Password</label>
+            <input type="password" name="password" id="id_password" class="form-control" placeholder="Enter password" required>
+        </div>
+        {% if form.errors %}
+        <div class="message error" style="margin-bottom:1rem;">Invalid username or password.</div>
+        {% endif %}
+        <button type="submit" class="btn btn-primary">Login</button>
+    </form>
+    <div class="auth-footer">
+        Don't have an account? <a href="{% url 'register' %}">Sign up</a>
+    </div>
+</div>
+{% endblock %}

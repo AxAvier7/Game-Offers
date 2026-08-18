@@ -1,0 +1,52 @@
+{% extends "offers/base.html" %}
+{% block title %}Search Games - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#128270; Search Games on Sale</h2>
+</div>
+
+<form method="get" action="{% url 'search_games' %}">
+    <div class="search-bar">
+        <input type="text" name="q" id="game-search" class="form-control" placeholder="Search for a game..."
+               value="{{ query }}" autofocus>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+{% if query and not results %}
+<div class="empty-state">
+    <div class="icon">&#128533;</div>
+    <h3>No results for "{{ query }}"</h3>
+    <p>Try a different search term or check if the game is currently on sale.</p>
+</div>
+{% endif %}
+
+{% if results %}
+<p style="color:var(--text-muted);margin-bottom:1rem;">{{ results|length }} result{{ results|length|pluralize }} found</p>
+<div class="deals-grid">
+    {% for game in results %}
+    <div class="deal-card">
+        {% if game.image_url %}
+        <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="deal-card-body">
+            <span class="deal-store" style="background:{{ game.store.color }};">{{ game.store.name }}</span>
+            <h3>{{ game.name }}</h3>
+            <div class="deal-prices">
+                <span class="deal-current">${{ game.current_price }}</span>
+                <span class="deal-original">${{ game.normal_price }}</span>
+                <span class="deal-discount">-{{ game.discount_percent }}%</span>
+            </div>
+        </div>
+        <div class="deal-card-footer">
+            <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
+            {% if game.deal_url %}
+            <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

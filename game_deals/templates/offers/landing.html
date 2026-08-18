@@ -1,0 +1,158 @@
+{% extends "offers/base.html" %}
+{% block title %}GameDeals - Never Miss a Game Deal{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>&#127918; Never Miss a Game Deal</h1>
+    <p>We monitor Steam, Epic Games, GOG, PlayStation, Xbox, Nintendo, and more &mdash; so you get notified the moment a paid game goes on sale.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;position:relative;">
+        <a href="{% url 'register' %}" class="btn btn-primary btn-lg">Get Started Free</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-outline btn-lg">Go to Dashboard</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_games }}</div>
+        <div class="stat-label">Games on Sale Right Now</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.free_games }}</div>
+        <div class="stat-label">Free Games Available</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.total_stores }}</div>
+        <div class="stat-label">Stores Monitored</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-value">{{ stats.avg_discount }}%</div>
+        <div class="stat-label">Average Discount</div>
+    </div>
+</div>
+
+<div class="filter-bar">
+    <form method="get" action="{% url 'landing' %}" id="filter-form">
+        <div class="filter-bar-inner">
+            <div class="filter-group">
+                <label class="filter-label">Minimum Discount</label>
+                <div class="filter-slider-wrap">
+                    <input type="range" name="discount" id="landing-discount-range"
+                           min="0" max="90" step="5"
+                           value="{{ current_discount }}">
+                    <span class="filter-slider-value" id="landing-discount-value">{{ current_discount }}%</span>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Show Free Games</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="free" value="on"
+                           id="free-toggle" {% if show_free %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="section-header">
+    <h2>&#128293; {% if show_free %}Free Games{% else %}Deals with {{ current_discount }}%+ Discount{% endif %}</h2>
+    <span style="color:var(--text-muted);font-size:0.9rem;">{{ filtered_deals|length }} result{{ filtered_deals|length|pluralize }}</span>
+</div>
+
+{% if filtered_deals %}
+<div class="deals-grid">
+    {% for game in filtered_deals %}
+    <div class="deal-card">
+        {% if game.image_url %}
+        <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="deal-card-body">
+            <span class="deal-store" style="background:{{ game.store.color }};">{{ game.store.name }}</span>
+            <h3>{{ game.name }}</h3>
+            <div class="deal-prices">
+                {% if game.current_price == 0 %}
+                <span class="deal-current" style="color:var(--accent);">FREE</span>
+                {% else %}
+                <span class="deal-current">${{ game.current_price }}</span>
+                {% endif %}
+                {% if game.normal_price > 0 %}
+                <span class="deal-original">${{ game.normal_price }}</span>
+                {% endif %}
+                {% if game.discount_percent > 0 %}
+                <span class="deal-discount">-{{ game.discount_percent }}%</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="deal-card-footer">
+            {% if game.normal_price > 0 %}
+            <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
+            {% else %}
+            <span style="color:var(--accent);font-size:0.82rem;">100% Free!</span>
+            {% endif %}
+            {% if game.deal_url %}
+            <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">&#128270;</div>
+    <h3>No games match this filter</h3>
+    <p>Try lowering the discount percentage or toggle free games.</p>
+</div>
+{% endif %}
+
+<div class="section-header" style="margin-top:3rem;">
+    <h2>&#128308; Stores We Monitor</h2>
+</div>
+<div class="stores-grid">
+    {% for store in stores %}
+    <div class="store-card">
+        <div class="store-icon" style="background:{{ store.color }};">
+            {{ store.name.0 }}
+        </div>
+        <div class="store-info">
+            <h3>{{ store.name }}</h3>
+            <p>{{ store.base_url }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var range = document.getElementById('landing-discount-range');
+    var value = document.getElementById('landing-discount-value');
+    var freeToggle = document.getElementById('free-toggle');
+
+    if (range && value) {
+        range.addEventListener('input', function() {
+            value.textContent = this.value + '%';
+        });
+    }
+    if (freeToggle && range) {
+        freeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                range.disabled = true;
+                range.style.opacity = '0.4';
+            } else {
+                range.disabled = false;
+                range.style.opacity = '1';
+            }
+        });
+        if (freeToggle.checked) {
+            range.disabled = true;
+            range.style.opacity = '0.4';
+        }
+    }
+});
+</script>
+{% endblock %}

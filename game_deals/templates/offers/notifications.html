@@ -1,0 +1,44 @@
+{% extends "offers/base.html" %}
+{% block title %}Notifications - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#128276; Deal Alerts</h2>
+    <button id="mark-all-read" class="btn btn-secondary btn-sm">Mark All as Read</button>
+</div>
+
+{% if not notifications %}
+<div class="empty-state">
+    <div class="icon">&#128172;</div>
+    <h3>No notifications yet</h3>
+    <p>When games you follow go on sale, you'll see alerts here.</p>
+</div>
+{% else %}
+<div class="notification-list">
+    {% for notif in notifications %}
+    <div class="notification-item {% if not notif.read %}unread{% endif %}">
+        <div class="notification-icon" style="background:{{ notif.deal.game.store.color }};">
+            &#127918;
+        </div>
+        <div class="notification-content">
+            <strong>{{ notif.deal.game.name }}</strong>
+            <span>
+                {{ notif.deal.game.store.name }} &mdash;
+                -{{ notif.deal.discount_percent }}%
+                (${{ notif.deal.original_price }} &rarr; ${{ notif.deal.sale_price }})
+                &bull; {{ notif.created_at|timesince }} ago
+            </span>
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+            {% if not notif.read %}
+            <button class="btn btn-secondary btn-sm mark-read-btn" data-notif-id="{{ notif.id }}">Mark Read</button>
+            {% endif %}
+            {% if notif.deal.deal_url %}
+            <a href="{{ notif.deal.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

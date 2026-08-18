@@ -1,0 +1,225 @@
+from django import forms
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import login
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.contrib import messages
+from django.db.models import Q, Avg
+from django.core.mail import send_mail
+from django.conf import settings
+from .models import Store, Game, Deal, Notification, UserProfile
+from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
+
+
+class RegisterForm(UserCreationForm):
+    email = forms.EmailField(required=True, label="Email")
+
+    class Meta:
+        model = User
+        fields = ("username", "email", "password1", "password2")
+
+
+def landing(request):
+    stores = Store.objects.filter(is_active=True)
+    games = Game.objects.filter(is_on_sale=True).select_related("store")
+
+    show_free = request.GET.get("free") == "on"
+    min_discount = request.GET.get("discount", "0")
+
+    try:
+        min_discount = int(min_discount)
+    except (ValueError, TypeError):
+        min_discount = 0
+
+    if show_free:
+        games = games.filter(current_price=0)
+    else:
+        games = games.filter(discount_percent__gte=min_discount, current_price__gt=0)
+
+    games = games.order_by("-discount_percent")[:30]
+
+    stats = {
+        "total_games": Game.objects.filter(is_on_sale=True).count(),
+        "free_games": Game.objects.filter(is_on_sale=True, current_price=0).count(),
+        "total_stores": stores.count(),
+        "avg_discount": 0,
+    }
+    avg = Game.objects.filter(is_on_sale=True, current_price__gt=0).aggregate(Avg("discount_percent"))
+    stats["avg_discount"] = int(avg["discount_percent__avg"] or 0)
+
+    return render(request, "offers/landing.html", {
+        "stores": stores,
+        "filtered_deals": games,
+        "stats": stats,
+        "current_discount": min_discount,
+        "show_free": show_free,
+    })
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            user.email = form.cleaned_data["email"]
+            user.save()
+            profile = user.profile
+            profile.email = form.cleaned_data["email"]
+            profile.save()
+            login(request, user)
+            messages.success(request, "Account created! Select your stores to get started.")
+            return redirect("store_selection")
+    else:
+        form = RegisterForm()
+    return render(request, "offers/register.html", {"form": form})
+
+
+@login_required
+def dashboard(request):
+    profile = request.user.profile
+    subscribed_stores = profile.stores.all()
+
+    if profile.include_free:
+        deals = Game.objects.filter(
+            is_on_sale=True,
+            store__in=subscribed_stores,
+            discount_percent__gte=profile.min_discount_percent,
+        ).select_related("store").order_by("-discount_percent")[:50]
+    else:
+        deals = Game.objects.filter(
+            is_on_sale=True,
+            store__in=subscribed_stores,
+            discount_percent__gte=profile.min_discount_percent,
+            current_price__gt=0,
+        ).select_related("store").order_by("-discount_percent")[:50]
+
+    notifications = Notification.objects.filter(
+        user=request.user, read=False
+    ).select_related("deal", "deal__game", "deal__game__store")[:20]
+
+    unread_count = notifications.count()
+
+    return render(request, "offers/dashboard.html", {
+        "deals": deals,
+        "subscribed_stores": subscribed_stores,
+        "notifications": notifications,
+        "unread_count": unread_count,
+        "profile": profile,
+    })
+
+
+@login_required
+def store_selection(request):
+    stores = Store.objects.filter(is_active=True)
+    profile = request.user.profile
+
+    if request.method == "POST":
+        selected_slugs = request.POST.getlist("stores")
+        profile.stores.clear()
+        for slug in selected_slugs:
+            try:
+                store = Store.objects.get(slug=slug)
+                profile.stores.add(store)
+            except Store.DoesNotExist:
+                continue
+        min_disc = request.POST.get("min_discount")
+        if min_disc:
+            profile.min_discount_percent = int(min_disc)
+        profile.email_notifications = "email_notifications" in request.POST
+        profile.include_free = "include_free" in request.POST
+
+        new_email = request.POST.get("email", "").strip()
+        if new_email:
+            profile.email = new_email
+            request.user.email = new_email
+            request.user.save()
+
+        profile.save()
+        messages.success(request, "Store preferences updated!")
+        return redirect("dashboard")
+
+    return render(request, "offers/store_selection.html", {
+        "stores": stores,
+        "profile": profile,
+    })
+
+
+@login_required
+def search_games(request):
+    query = request.GET.get("q", "").strip()
+    results = []
+    if query and len(query) >= 2:
+        results = Game.objects.filter(
+            Q(name__icontains=query) | Q(slug__icontains=query),
+            is_on_sale=True,
+        ).select_related("store").order_by("-discount_percent")[:30]
+    return render(request, "offers/search.html", {
+        "query": query,
+        "results": results,
+    })
+
+
+@login_required
+@require_POST
+def refresh_deals(request):
+    fetcher = DealFetcher()
+    games = fetcher.fetch_all_deals()
+    new_deals = create_deals_and_notify(games)
+    messages.success(request, f"Refreshed! Found {len(games)} deals, {len(new_deals)} new alerts.")
+    return redirect("dashboard")
+
+
+@login_required
+def notifications(request):
+    notifications_list = Notification.objects.filter(
+        user=request.user
+    ).select_related("deal", "deal__game", "deal__game__store")[:100]
+    return render(request, "offers/notifications.html", {
+        "notifications": notifications_list,
+    })
+
+
+@login_required
+@require_POST
+def mark_notification_read(request, notification_id):
+    notif = get_object_or_404(Notification, id=notification_id, user=request.user)
+    notif.read = True
+    notif.save()
+    return JsonResponse({"status": "ok"})
+
+
+@login_required
+@require_POST
+def mark_all_read(request):
+    Notification.objects.filter(user=request.user, read=False).update(read=True)
+    return JsonResponse({"status": "ok"})
+
+
+@login_required
+def deals_json(request):
+    profile = request.user.profile
+    subscribed_stores = profile.stores.all()
+    deals = Game.objects.filter(
+        is_on_sale=True,
+        store__in=subscribed_stores,
+        discount_percent__gte=profile.min_discount_percent,
+    ).select_related("store").order_by("-discount_percent")[:50]
+
+    data = []
+    for game in deals:
+        data.append({
+            "name": game.name,
+            "store": game.store.name,
+            "store_color": game.store.color,
+            "normal_price": str(game.normal_price),
+            "current_price": str(game.current_price),
+            "discount_percent": game.discount_percent,
+            "deal_url": game.deal_url,
+            "image_url": game.image_url,
+        })
+    return JsonResponse({"deals": data})

@@ -1,0 +1,68 @@
+{% extends "offers/base.html" %}
+{% block title %}Select Stores - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#128722; Select Your Stores</h2>
+</div>
+<p style="color:var(--text-secondary);margin-bottom:2rem;">Choose which stores you want to monitor for deals. We'll notify you when paid games go on sale.</p>
+
+<form method="post">
+    {% csrf_token %}
+
+    <div class="checkbox-grid">
+        {% for store in stores %}
+        <div class="checkbox-card">
+            <input type="checkbox" id="store-{{ store.slug }}" name="stores" value="{{ store.slug }}"
+                   {% if store in profile.stores.all %}checked{% endif %}>
+            <label for="store-{{ store.slug }}">
+                <div class="checkbox-indicator"></div>
+                <div class="store-icon" style="background:{{ store.color }};width:40px;height:40px;font-size:1.1rem;">
+                    {{ store.name.0 }}
+                </div>
+                <div class="store-info">
+                    <h3 style="margin:0;">{{ store.name }}</h3>
+                    <p style="margin:0;">{{ store.base_url }}</p>
+                </div>
+            </label>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div style="margin-top:2rem;max-width:500px;">
+        <div class="form-group">
+            <label for="email-input">Notification Email</label>
+            <input type="email" id="email-input" name="email" class="form-control"
+                   placeholder="your@email.com"
+                   value="{{ profile.email|default:profile.user.email }}">
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:0.3rem;">We'll send deal alerts to this address.</p>
+        </div>
+
+        <div class="form-group">
+            <label for="discount-range">Minimum Discount: <strong id="discount-value">{{ profile.min_discount_percent }}%</strong></label>
+            <input type="range" id="discount-range" name="min_discount" min="5" max="90" step="5"
+                   value="{{ profile.min_discount_percent }}">
+        </div>
+
+        <div class="form-group">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="checkbox" name="include_free" value="true"
+                       {% if profile.include_free %}checked{% endif %}
+                       style="width:18px;height:18px;">
+                Include free games in my feed
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;">
+                <input type="checkbox" name="email_notifications" value="true"
+                       {% if profile.email_notifications %}checked{% endif %}
+                       style="width:18px;height:18px;">
+                Enable email notifications
+            </label>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Preferences</button>
+</form>
+{% endblock %}
