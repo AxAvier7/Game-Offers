@@ -92,9 +92,14 @@
             {% else %}
             <span style="color:var(--accent);font-size:0.82rem;">100% Free!</span>
             {% endif %}
-            {% if game.deal_url %}
-            <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
-            {% endif %}
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                {% if game.expires_at %}
+                <span class="deal-expiry" title="Offer expires">Ends {{ game.expires_at|timesince }} left</span>
+                {% endif %}
+                {% if game.deal_url %}
+                <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+                {% endif %}
+            </div>
         </div>
     </div>
     {% endfor %}

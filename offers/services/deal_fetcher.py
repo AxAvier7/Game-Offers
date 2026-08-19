@@ -1,11 +1,21 @@
 import requests
 import logging
+from datetime import datetime, timezone
 from decimal import Decimal
 from offers.models import Store, Game, Deal, Notification, UserProfile
 from django.contrib.auth.models import User
-from django.utils import timezone
+from django.utils import timezone as django_tz
 
 logger = logging.getLogger(__name__)
+
+CHEAPSHARK_STORE_MAP = {
+    "1": "steam",
+    "7": "gog",
+    "25": "epic-games",
+    "2": "gog",
+    "23": "humble-bundle",
+    "21": "humble-bundle",
+}
 
 STORE_CONFIGS = {
     "steam": {
@@ -71,13 +81,6 @@ STORE_CONFIGS = {
         "icon": "humble",
         "base_url": "https://www.humblebundle.com",
     },
-    "isthereanydeal": {
-        "name": "IsThereAnyDeal",
-        "slug": "isthereanydeal",
-        "color": "#ff6347",
-        "icon": "itad",
-        "base_url": "https://isthereanydeal.com",
-    },
 }
 
 
@@ -103,11 +106,43 @@ HEADERS = {
 }
 
 
+def _parse_cheapshark_expiry(expiry_val):
+    if not expiry_val:
+        return None
+    try:
+        ts = int(expiry_val)
+        if ts <= 0:
+            return None
+        return datetime.fromtimestamp(ts, tz=timezone.utc)
+    except (ValueError, TypeError, OSError):
+        return None
+
+
+def _cheapshark_store_ids_for_slugs(target_slugs):
+    reverse = {}
+    for cs_id, slug in CHEAPSHARK_STORE_MAP.items():
+        if slug in target_slugs:
+            reverse[slug] = cs_id
+    result = set()
+    for slug in target_slugs:
+        if slug in reverse:
+            result.add(reverse[slug])
+    return result
+
+
 class DealFetcher:
-    def __init__(self):
+    def __init__(self, store_slugs=None):
         self.stores = get_or_create_stores()
+        self.store_slugs = store_slugs
+
+    def _should_fetch(self, slug):
+        if self.store_slugs is None:
+            return True
+        return slug in self.store_slugs
 
     def fetch_steam_deals(self):
+        if not self._should_fetch("steam"):
+            return []
         deals = []
         try:
             url = "https://store.steampowered.com/api/featuredcategories"
@@ -148,24 +183,21 @@ class DealFetcher:
             logger.error(f"Error fetching Steam deals: {e}")
         return deals
 
-    def fetch_cheapshark_deals(self, store_id=None):
+    def fetch_cheapshark_deals(self):
+        if not self.store_slugs:
+            target_slugs = set(CHEAPSHARK_STORE_MAP.values())
+        else:
+            target_slugs = set(self.store_slugs) & set(CHEAPSHARK_STORE_MAP.values())
+
+        if not target_slugs:
+            return []
+
         deals = []
         try:
             url = "https://www.cheapshark.com/api/1.0/deals?upperPrice=60&pageSize=30"
-            if store_id:
-                url += f"&storeID={store_id}"
             resp = requests.get(url, headers=HEADERS, timeout=15)
             resp.raise_for_status()
             data = resp.json()
-
-            cheapshark_store_map = {
-                "1": "steam",
-                "7": "gog",
-                "25": "epic-games",
-                "2": "gog",
-                "23": "humble-bundle",
-                "21": "humble-bundle",
-            }
 
             for deal in data:
                 title = deal.get("title", "")
@@ -173,20 +205,20 @@ class DealFetcher:
                 normal_price = float(deal.get("normalPrice", 0))
                 savings = float(deal.get("savings", 0))
                 thumb = deal.get("thumb", "")
-                deal_rating = float(deal.get("dealRating", 0))
-                metacritic = deal.get("metacriticScore", "")
                 steam_app_id = deal.get("steamAppID", "")
                 store_id_val = str(deal.get("storeID", ""))
                 deal_url = deal.get("dealID", "")
+                expiry_raw = deal.get("expiry", None)
 
                 if savings < 10:
                     continue
 
-                store_slug = cheapshark_store_map.get(store_id_val, None)
-                if not store_slug or store_slug not in self.stores:
+                store_slug = CHEAPSHARK_STORE_MAP.get(store_id_val, None)
+                if not store_slug or store_slug not in target_slugs:
                     continue
 
                 discount = int(savings)
+                expires_at = _parse_cheapshark_expiry(expiry_raw)
 
                 if steam_app_id and store_slug == "steam":
                     slug = f"steam-{steam_app_id}"
@@ -197,18 +229,22 @@ class DealFetcher:
                     image_url = thumb
                     full_deal_url = f"https://www.cheapshark.com/redirect?dealID={deal_url}"
 
+                defaults = {
+                    "name": title,
+                    "normal_price": Decimal(str(normal_price)),
+                    "current_price": Decimal(str(sale_price)),
+                    "discount_percent": discount,
+                    "deal_url": full_deal_url,
+                    "is_on_sale": True,
+                    "image_url": image_url,
+                }
+                if expires_at:
+                    defaults["expires_at"] = expires_at
+
                 game, created = Game.objects.update_or_create(
                     slug=slug,
                     store=self.stores[store_slug],
-                    defaults={
-                        "name": title,
-                        "normal_price": Decimal(str(normal_price)),
-                        "current_price": Decimal(str(sale_price)),
-                        "discount_percent": discount,
-                        "deal_url": full_deal_url,
-                        "is_on_sale": True,
-                        "image_url": image_url,
-                    },
+                    defaults=defaults,
                 )
                 deals.append(game)
         except Exception as e:
@@ -218,14 +254,23 @@ class DealFetcher:
     def fetch_all_deals(self):
         all_games = []
 
-        logger.info("Fetching Steam deals...")
-        all_games.extend(self.fetch_steam_deals())
+        if self._should_fetch("steam"):
+            logger.info("Fetching Steam deals...")
+            all_games.extend(self.fetch_steam_deals())
 
-        logger.info("Fetching CheapShark deals (multi-store)...")
+        logger.info("Fetching CheapShark deals (filtered stores)...")
         all_games.extend(self.fetch_cheapshark_deals())
 
         logger.info(f"Total deals found: {len(all_games)}")
         return all_games
+
+
+def get_subscribed_store_slugs():
+    slugs = set()
+    for profile in UserProfile.objects.prefetch_related("stores").all():
+        for store in profile.stores.all():
+            slugs.add(store.slug)
+    return slugs
 
 
 def create_deals_and_notify(games):

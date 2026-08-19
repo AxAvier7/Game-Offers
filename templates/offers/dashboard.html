@@ -42,9 +42,14 @@
         </div>
         <div class="deal-card-footer">
             <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
-            {% if game.deal_url %}
-            <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
-            {% endif %}
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                {% if game.expires_at %}
+                <span class="deal-expiry" title="Offer expires">Ends {{ game.expires_at|timesince }} left</span>
+                {% endif %}
+                {% if game.deal_url %}
+                <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+                {% endif %}
+            </div>
         </div>
     </div>
     {% endfor %}

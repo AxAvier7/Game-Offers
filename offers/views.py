@@ -169,7 +169,12 @@ def search_games(request):
 @login_required
 @require_POST
 def refresh_deals(request):
-    fetcher = DealFetcher()
+    profile = request.user.profile
+    store_slugs = list(profile.stores.values_list("slug", flat=True))
+    if not store_slugs:
+        messages.warning(request, "Select at least one store first.")
+        return redirect("store_selection")
+    fetcher = DealFetcher(store_slugs=store_slugs)
     games = fetcher.fetch_all_deals()
     new_deals = create_deals_and_notify(games)
     messages.success(request, f"Refreshed! Found {len(games)} deals, {len(new_deals)} new alerts.")

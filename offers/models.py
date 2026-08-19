@@ -25,6 +25,7 @@ class Game(models.Model):
     discount_percent = models.IntegerField(default=0)
     deal_url = models.URLField(blank=True, default="")
     is_on_sale = models.BooleanField(default=False)
+    expires_at = models.DateTimeField(null=True, blank=True)
     last_checked = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

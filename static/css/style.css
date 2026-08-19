@@ -365,6 +365,16 @@ a:hover { color: var(--accent-hover); }
   border-top: 1px solid var(--border);
 }
 
+.deal-expiry {
+  font-size: 0.72rem;
+  color: #ff9800;
+  white-space: nowrap;
+  padding: 0.2rem 0.5rem;
+  background: rgba(255, 152, 0, 0.1);
+  border-radius: 6px;
+  border: 1px solid rgba(255, 152, 0, 0.2);
+}
+
 /* ===== SECTION HEADERS ===== */
 .section-header {
   display: flex;
