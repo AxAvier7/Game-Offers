@@ -53,6 +53,12 @@
                 </label>
             </div>
             <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+            {% if user.is_authenticated %}
+            <button type="button" id="save-pref-btn" class="btn btn-outline btn-sm">
+                <span id="save-pref-text">Save as Preference</span>
+                <span id="save-pref-ok" style="display:none;color:var(--accent);">&#10003; Saved!</span>
+            </button>
+            {% endif %}
         </div>
     </form>
 </div>
@@ -157,6 +163,36 @@ document.addEventListener('DOMContentLoaded', function() {
             range.disabled = true;
             range.style.opacity = '0.4';
         }
+    }
+
+    var saveBtn = document.getElementById('save-pref-btn');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+            var discount = range ? range.value : 0;
+            var free = freeToggle ? freeToggle.checked : false;
+            var formData = new FormData();
+            formData.append('discount', discount);
+            if (free) formData.append('free', 'on');
+
+            fetch('{% url "save_filter_preference" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {'X-CSRFToken': '{{ csrf_token }}'}
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    var txt = document.getElementById('save-pref-text');
+                    var ok = document.getElementById('save-pref-ok');
+                    txt.style.display = 'none';
+                    ok.style.display = 'inline';
+                    setTimeout(function() {
+                        txt.style.display = 'inline';
+                        ok.style.display = 'none';
+                    }, 2000);
+                }
+            });
+        });
     }
 });
 </script>

@@ -27,8 +27,15 @@ def landing(request):
     stores = Store.objects.filter(is_active=True)
     games = Game.objects.filter(is_on_sale=True).select_related("store")
 
-    show_free = request.GET.get("free") == "on"
-    min_discount = request.GET.get("discount", "0")
+    user_discount = 0
+    user_free = False
+    if request.user.is_authenticated:
+        profile = request.user.profile
+        user_discount = profile.min_discount_percent
+        user_free = profile.include_free
+
+    show_free = request.GET.get("free") == "on" if "free" in request.GET else user_free
+    min_discount = request.GET.get("discount") if "discount" in request.GET else str(user_discount)
 
     try:
         min_discount = int(min_discount)
@@ -205,6 +212,21 @@ def mark_notification_read(request, notification_id):
 def mark_all_read(request):
     Notification.objects.filter(user=request.user, read=False).update(read=True)
     return JsonResponse({"status": "ok"})
+
+
+@login_required
+@require_POST
+def save_filter_preference(request):
+    profile = request.user.profile
+    try:
+        discount = int(request.POST.get("discount", 0))
+        discount = max(0, min(90, discount))
+    except (ValueError, TypeError):
+        discount = 0
+    profile.min_discount_percent = discount
+    profile.include_free = request.POST.get("free") == "on"
+    profile.save()
+    return JsonResponse({"status": "ok", "min_discount": discount})
 
 
 @login_required

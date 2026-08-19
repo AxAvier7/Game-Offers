@@ -11,5 +11,6 @@ urlpatterns = [
     path("notifications/", views.notifications, name="notifications"),
     path("notifications/<int:notification_id>/read/", views.mark_notification_read, name="mark_notification_read"),
     path("notifications/mark-all-read/", views.mark_all_read, name="mark_all_read"),
+    path("api/save-filter/", views.save_filter_preference, name="save_filter_preference"),
     path("api/deals/", views.deals_json, name="deals_json"),
 ]
