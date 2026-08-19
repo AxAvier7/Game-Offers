@@ -10,7 +10,7 @@ from django.contrib import messages
 from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Store, Game, Deal, Notification
+from .models import Store, Game, UserProfile, Deal, Notification
 from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
 
 
@@ -20,6 +20,12 @@ class RegisterForm(UserCreationForm):
     class Meta:
         model = User
         fields = ("username", "email", "password1", "password2")
+
+    def clean_email(self):
+        email = self.cleaned_data.get("email", "").strip().lower()
+        if UserProfile.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("This email is already registered.")
+        return email
 
 
 def landing(request):
