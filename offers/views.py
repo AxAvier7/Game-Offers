@@ -10,8 +10,8 @@ from django.contrib import messages
 from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
-from .models import Store, Game, Deal, Notification, UserProfile
-from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
+from .models import Store, Game, Deal, Notification
+from .services.deal_fetcher import DealFetcher, create_deals_and_notify
 
 
 class RegisterForm(UserCreationForm):
