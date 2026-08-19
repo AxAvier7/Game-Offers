@@ -8,3 +8,4 @@ staticfiles/
 *.md
 error.log
 out.log
+render.yaml
