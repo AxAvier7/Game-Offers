@@ -46,7 +46,7 @@ STORE_CONFIGS = {
     "nintendo": {
         "name": "Nintendo eShop",
         "slug": "nintendo",
-        "color": " #e60012",
+        "color": "#e60012",
         "icon": "nintendo",
         "base_url": "https://www.nintendo.com",
     },

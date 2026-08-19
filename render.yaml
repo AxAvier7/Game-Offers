@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: gamedeals
+    runtime: python
+    buildCommand: ./build.sh
+    startCommand: gunicorn game_deals.wsgi:application
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gamedeals-db
+          property: connectionString
+
+databases:
+  - name: gamedeals-db
+    plan: free
+    databaseName: gamedeals
