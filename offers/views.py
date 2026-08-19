@@ -11,7 +11,7 @@ from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
 from .models import Store, Game, Deal, Notification
-from .services.deal_fetcher import DealFetcher, create_deals_and_notify
+from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
 
 
 class RegisterForm(UserCreationForm):
@@ -23,6 +23,7 @@ class RegisterForm(UserCreationForm):
 
 
 def landing(request):
+    get_or_create_stores()
     stores = Store.objects.filter(is_active=True)
     games = Game.objects.filter(is_on_sale=True).select_related("store")
 
@@ -115,6 +116,7 @@ def dashboard(request):
 
 @login_required
 def store_selection(request):
+    get_or_create_stores()
     stores = Store.objects.filter(is_active=True)
     profile = request.user.profile
 
