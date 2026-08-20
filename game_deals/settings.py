@@ -1,6 +1,9 @@
 import os
+import logging
 from pathlib import Path
 import dj_database_url
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -64,6 +67,12 @@ DATABASES = {
         conn_max_age=600,
     )
 }
+
+if DATABASES['default']['ENGINE'] == 'django.db.backends.sqlite3' and not DEBUG:
+    logger.warning(
+        "WARNING: Running on SQLite in a non-debug environment. "
+        "Data will be LOST on container restarts. Set DATABASE_URL to a persistent database."
+    )
 
 AUTH_PASSWORD_VALIDATORS = [
     {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
