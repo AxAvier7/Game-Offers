@@ -129,6 +129,20 @@ def dashboard(request):
     else:
         show_free = profile.include_free
 
+    SORT_OPTIONS = {
+        "discount_desc": ["-discount_percent"],
+        "name_asc": ["name"],
+        "name_desc": ["-name"],
+        "store_asc": ["store__name", "-discount_percent"],
+        "price_asc": ["current_price", "-discount_percent"],
+        "price_desc": ["-current_price", "-discount_percent"],
+        "end_asc": ["expires_at"],
+        "end_desc": ["-expires_at"],
+    }
+    current_sort = request.GET.get("sort", "discount_desc")
+    if current_sort not in SORT_OPTIONS:
+        current_sort = "discount_desc"
+
     now = timezone.now()
     base = Game.objects.filter(
         is_on_sale=True,
@@ -143,8 +157,17 @@ def dashboard(request):
             current_price__gt=0,
         )
 
-    deals = deals.select_related("store").order_by("-discount_percent")
-    paginator = Paginator(deals, 60)
+    deals = deals.select_related("store")
+
+    if current_sort in ("end_asc", "end_desc"):
+        with_expiry = deals.filter(expires_at__isnull=False)
+        without_expiry = deals.filter(expires_at__isnull=True)
+        ordered = list(with_expiry.order_by(*SORT_OPTIONS[current_sort]))
+        ordered.extend(without_expiry)
+        paginator = Paginator(ordered, 60)
+    else:
+        deals = deals.order_by(*SORT_OPTIONS[current_sort])
+        paginator = Paginator(deals, 60)
     page_obj = paginator.get_page(request.GET.get("page"))
 
     notifications = Notification.objects.filter(
@@ -162,6 +185,7 @@ def dashboard(request):
         "profile": profile,
         "current_discount": display_discount,
         "show_free": show_free,
+        "current_sort": current_sort,
     })
 
 

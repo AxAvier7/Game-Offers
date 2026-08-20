@@ -393,6 +393,21 @@ a:hover { color: var(--accent-hover); }
   margin: 2rem 0 0.5rem;
 }
 
+.filter-select {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.filter-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
 /* ===== SECTION HEADERS ===== */
 .section-header {
   display: flex;

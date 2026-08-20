@@ -30,6 +30,19 @@
                     <span class="toggle-slider"></span>
                 </label>
             </div>
+            <div class="filter-group">
+                <label class="filter-label">Sort By</label>
+                <select name="sort" id="dash-sort-select" class="filter-select">
+                    <option value="discount_desc" {% if current_sort == "discount_desc" %}selected{% endif %}>Biggest Discount</option>
+                    <option value="name_asc" {% if current_sort == "name_asc" %}selected{% endif %}>Name (A-Z)</option>
+                    <option value="name_desc" {% if current_sort == "name_desc" %}selected{% endif %}>Name (Z-A)</option>
+                    <option value="store_asc" {% if current_sort == "store_asc" %}selected{% endif %}>Store</option>
+                    <option value="price_asc" {% if current_sort == "price_asc" %}selected{% endif %}>Price (low to high)</option>
+                    <option value="price_desc" {% if current_sort == "price_desc" %}selected{% endif %}>Price (high to low)</option>
+                    <option value="end_asc" {% if current_sort == "end_asc" %}selected{% endif %}>Ending Soonest</option>
+                    <option value="end_desc" {% if current_sort == "end_desc" %}selected{% endif %}>Ending Latest</option>
+                </select>
+            </div>
             <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
             <button type="button" id="dash-save-pref-btn" class="btn btn-outline btn-sm">
                 <span id="dash-save-pref-text">Save as Preference</span>
@@ -115,6 +128,13 @@ document.addEventListener('DOMContentLoaded', function() {
             range.disabled = true;
             range.style.opacity = '0.4';
         }
+    }
+
+    var sortSelect = document.getElementById('dash-sort-select');
+    if (sortSelect) {
+        sortSelect.addEventListener('change', function() {
+            document.getElementById('dashboard-filter-form').submit();
+        });
     }
 
     var saveBtn = document.getElementById('dash-save-pref-btn');
