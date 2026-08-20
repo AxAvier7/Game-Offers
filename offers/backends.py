@@ -8,16 +8,31 @@ class EmailOrUsernameBackend(ModelBackend):
         if username is None:
             return None
 
+        username = username.strip()
         user = None
-        try:
-            user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            try:
-                profile = UserProfile.objects.get(email__iexact=username)
-                user = profile.user
-            except UserProfile.DoesNotExist:
-                return None
 
-        if user and user.check_password(password) and self.user_can_authenticate(user):
+        try:
+            user = User.objects.get(username__iexact=username)
+        except User.DoesNotExist:
+            pass
+        except User.MultipleObjectsReturned:
+            pass
+
+        if user is None:
+            try:
+                user = User.objects.get(email__iexact=username)
+            except (User.DoesNotExist, User.MultipleObjectsReturned):
+                pass
+
+        if user is None:
+            try:
+                user = UserProfile.objects.get(email__iexact=username).user
+            except (UserProfile.DoesNotExist, UserProfile.MultipleObjectsReturned):
+                pass
+
+        if user is None:
+            return None
+
+        if user.check_password(password) and self.user_can_authenticate(user):
             return user
         return None

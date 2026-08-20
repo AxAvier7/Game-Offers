@@ -8,6 +8,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
@@ -26,6 +27,8 @@ class RegisterForm(UserCreationForm):
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()
         if UserProfile.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError("This email is already registered.")
+        if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("This email is already registered.")
         return email
 
@@ -87,12 +90,18 @@ def register_view(request):
     if request.method == "POST":
         form = RegisterForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            user.email = form.cleaned_data["email"]
-            user.save()
-            profile = user.profile
-            profile.email = form.cleaned_data["email"]
-            profile.save()
+            try:
+                user = User.objects.create_user(
+                    username=form.cleaned_data["username"],
+                    email=form.cleaned_data["email"],
+                    password=form.cleaned_data["password1"],
+                )
+                profile = user.profile
+                profile.email = form.cleaned_data["email"]
+                profile.save()
+            except IntegrityError:
+                messages.error(request, "That email is already registered. Please use another one.")
+                return redirect("register")
             login(request, user)
             messages.success(request, "Account created! Select your stores to get started.")
             return redirect("store_selection")

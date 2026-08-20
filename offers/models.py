@@ -44,7 +44,7 @@ class Game(models.Model):
 
 class UserProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
-    email = models.EmailField(unique=True)
+    email = models.EmailField(blank=True, default="")
     stores = models.ManyToManyField(Store, blank=True, related_name="subscribers")
     min_discount_percent = models.IntegerField(default=10)
     include_free = models.BooleanField(default=True)
