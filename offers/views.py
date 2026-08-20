@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.contrib import messages
+from django.core.paginator import Paginator
 from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
@@ -57,7 +58,9 @@ def landing(request):
     else:
         games = games.filter(discount_percent__gte=min_discount, current_price__gt=0)
 
-    games = games.order_by("-discount_percent")[:30]
+    games = games.order_by("-discount_percent")
+    paginator = Paginator(games, 60)
+    page_obj = paginator.get_page(request.GET.get("page"))
 
     stats = {
         "total_games": Game.objects.filter(is_on_sale=True).count(),
@@ -70,7 +73,8 @@ def landing(request):
 
     return render(request, "offers/landing.html", {
         "stores": stores,
-        "filtered_deals": games,
+        "filtered_deals": page_obj.object_list,
+        "page_obj": page_obj,
         "stats": stats,
         "current_discount": min_discount,
         "show_free": show_free,
@@ -130,7 +134,9 @@ def dashboard(request):
             current_price__gt=0,
         )
 
-    deals = deals.select_related("store").order_by("-discount_percent")[:50]
+    deals = deals.select_related("store").order_by("-discount_percent")
+    paginator = Paginator(deals, 60)
+    page_obj = paginator.get_page(request.GET.get("page"))
 
     notifications = Notification.objects.filter(
         user=request.user, read=False
@@ -139,7 +145,8 @@ def dashboard(request):
     unread_count = notifications.count()
 
     return render(request, "offers/dashboard.html", {
-        "deals": deals,
+        "deals": page_obj.object_list,
+        "page_obj": page_obj,
         "subscribed_stores": subscribed_stores,
         "notifications": notifications,
         "unread_count": unread_count,

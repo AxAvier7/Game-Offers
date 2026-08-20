@@ -169,16 +169,23 @@ def _slugify_title(title):
     return s.strip("-")
 
 
+def _gog_slug(title):
+    s = title.lower().strip()
+    s = re.sub(r"[^\w\s]", "", s)
+    s = re.sub(r"\s+", "_", s)
+    return s.strip("_")
+
+
 def _build_official_url(store_slug, game_title, steam_app_id=None):
-    q = urllib.parse.quote_plus(game_title)
+    q = urllib.parse.quote(game_title)
     slug = _slugify_title(game_title)
 
     if store_slug == "steam" and steam_app_id:
         return f"https://store.steampowered.com/app/{steam_app_id}"
     if store_slug == "steam":
-        return f"https://store.steampowered.com/search?term={q}"
+        return f"https://store.steampowered.com/search/?term={q}"
     if store_slug == "gog":
-        return f"https://www.gog.com/en/games?search={q}"
+        return f"https://www.gog.com/en/game/{_gog_slug(game_title)}"
     if store_slug == "epic-games":
         return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
     if store_slug == "playstation":
@@ -190,7 +197,7 @@ def _build_official_url(store_slug, game_title, steam_app_id=None):
     if store_slug == "nintendo":
         return f"https://www.nintendo.com/us/search/#q={q}"
     if store_slug == "humble-bundle":
-        return f"https://www.humblebundle.com/store/search?sort=bestselling&search={q}"
+        return f"https://www.humblebundle.com/store/search?search={q}"
     if store_slug == "ea-app":
         return f"https://www.ea.com/games/library"
     if store_slug == "ubisoft-connect":
@@ -208,11 +215,11 @@ def _build_official_url(store_slug, game_title, steam_app_id=None):
     return None
 
 
-def _parse_cheapshark_expiry(expiry_val):
-    if not expiry_val:
+def _parse_unix_ts(ts_val):
+    if not ts_val:
         return None
     try:
-        ts = int(expiry_val)
+        ts = int(ts_val)
         if ts <= 0:
             return None
         return datetime.fromtimestamp(ts, tz=timezone.utc)
@@ -230,6 +237,11 @@ class DealFetcher:
             return True
         return slug in self.store_slugs
 
+    def _set_started_at(self, game, created):
+        if created or game.started_at is None:
+            game.started_at = django_tz.now()
+            game.save(update_fields=["started_at"])
+
     def fetch_steam_deals(self):
         if not self._should_fetch("steam"):
             return []
@@ -246,14 +258,18 @@ class DealFetcher:
                 for item in items[:20]:
                     name = item.get("name", "")
                     final_price = item.get("final_price", 0) / 100
-                    initial_price = item.get("initial_price", 0) / 100
+                    initial_price = item.get("original_price", 0) / 100
                     discount = item.get("discount_percent", 0)
 
                     if discount > 0 and initial_price > 0:
                         app_id = item.get("id", "")
                         slug = f"steam-{app_id}"
-                        image_url = f"https://cdn.akamai.steamstatic.com/steam/apps/{app_id}/header.jpg"
+                        image_url = item.get(
+                            "header_image",
+                            f"https://cdn.akamai.steamstatic.com/steam/apps/{app_id}/header.jpg",
+                        )
                         deal_url = f"https://store.steampowered.com/app/{app_id}"
+                        expires_at = _parse_unix_ts(item.get("discount_expiration"))
 
                         game, created = Game.objects.update_or_create(
                             slug=slug,
@@ -266,14 +282,75 @@ class DealFetcher:
                                 "deal_url": deal_url,
                                 "is_on_sale": True,
                                 "image_url": image_url,
+                                "expires_at": expires_at,
                             },
                         )
-                        if created or game.started_at is None:
-                            game.started_at = django_tz.now()
-                            game.save(update_fields=["started_at"])
+                        self._set_started_at(game, created)
                         deals.append(game)
         except Exception as e:
             logger.error(f"Error fetching Steam deals: {e}")
+        return deals
+
+    def fetch_steam_search_deals(self, pages=2):
+        if not self._should_fetch("steam"):
+            return []
+        deals = []
+        try:
+            for page in range(pages):
+                url = (
+                    "https://store.steampowered.com/search/results/"
+                    f"?specials=1&filter=topsellers&cc=US&l=english&count=50&start={page * 50}"
+                )
+                resp = requests.get(
+                    url, headers={**HEADERS, "X-Requested-With": "XMLHttpRequest"}, timeout=15
+                )
+                resp.raise_for_status()
+                html = resp.text
+
+                blocks = re.split(r'<a href="https://store\.steampowered\.com/app/', html)
+                for block in blocks[1:]:
+                    m_id = re.match(r"(\d+)", block)
+                    if not m_id:
+                        continue
+                    app_id = m_id.group(1)
+
+                    m_name = re.search(r'<span class="title">([^<]+)</span>', block)
+                    m_final = re.search(r'data-price-final="(\d+)"', block)
+                    m_discount = re.search(r'data-discount="(\d+)"', block)
+                    m_img = re.search(r'<img src="([^"]+)"', block)
+
+                    if not (m_name and m_final and m_discount):
+                        continue
+
+                    name = m_name.group(1).strip()
+                    final_price = int(m_final.group(1)) / 100
+                    discount = int(m_discount.group(1))
+
+                    if discount <= 0 or final_price <= 0:
+                        continue
+
+                    initial_price = round(final_price / (1 - discount / 100), 2)
+                    slug = f"steam-{app_id}"
+                    image_url = m_img.group(1) if m_img else ""
+                    deal_url = f"https://store.steampowered.com/app/{app_id}"
+
+                    game, created = Game.objects.update_or_create(
+                        slug=slug,
+                        store=self.stores["steam"],
+                        defaults={
+                            "name": name,
+                            "normal_price": Decimal(str(initial_price)),
+                            "current_price": Decimal(str(final_price)),
+                            "discount_percent": discount,
+                            "deal_url": deal_url,
+                            "is_on_sale": True,
+                            "image_url": image_url,
+                        },
+                    )
+                    self._set_started_at(game, created)
+                    deals.append(game)
+        except Exception as e:
+            logger.error(f"Error fetching Steam search deals: {e}")
         return deals
 
     def fetch_cheapshark_deals(self):
@@ -287,61 +364,64 @@ class DealFetcher:
 
         deals = []
         try:
-            url = "https://www.cheapshark.com/api/1.0/deals?upperPrice=60&pageSize=30"
-            resp = requests.get(url, headers=HEADERS, timeout=15)
-            resp.raise_for_status()
-            data = resp.json()
-
-            for deal in data:
-                title = deal.get("title", "")
-                sale_price = float(deal.get("salePrice", 0))
-                normal_price = float(deal.get("normalPrice", 0))
-                savings = float(deal.get("savings", 0))
-                thumb = deal.get("thumb", "")
-                steam_app_id = deal.get("steamAppID", "")
-                store_id_val = str(deal.get("storeID", ""))
-                expiry_raw = deal.get("expiry", None)
-
-                if savings < 10:
-                    continue
-
-                store_slug = CHEAPSHARK_STORE_MAP.get(store_id_val, None)
-                if not store_slug or store_slug not in target_slugs:
-                    continue
-
-                discount = int(savings)
-                expires_at = _parse_cheapshark_expiry(expiry_raw)
-
-                if steam_app_id and store_slug == "steam":
-                    slug = f"steam-{steam_app_id}"
-                    image_url = f"https://cdn.akamai.steamstatic.com/steam/apps/{steam_app_id}/header.jpg"
-                    deal_url = f"https://store.steampowered.com/app/{steam_app_id}"
-                else:
-                    slug = f"{store_slug}-{_slugify_title(title)}"[:300]
-                    image_url = thumb
-                    deal_url = _build_official_url(store_slug, title)
-
-                defaults = {
-                    "name": title,
-                    "normal_price": Decimal(str(normal_price)),
-                    "current_price": Decimal(str(sale_price)),
-                    "discount_percent": discount,
-                    "deal_url": deal_url,
-                    "is_on_sale": True,
-                    "image_url": image_url,
-                }
-                if expires_at:
-                    defaults["expires_at"] = expires_at
-
-                game, created = Game.objects.update_or_create(
-                    slug=slug,
-                    store=self.stores[store_slug],
-                    defaults=defaults,
+            for page in range(1, 3):
+                url = (
+                    "https://www.cheapshark.com/api/1.0/deals"
+                    f"?pageSize=60&page={page}&sortBy=DealRating"
                 )
-                if created or game.started_at is None:
-                    game.started_at = django_tz.now()
-                    game.save(update_fields=["started_at"])
-                deals.append(game)
+                resp = requests.get(url, headers=HEADERS, timeout=15)
+                resp.raise_for_status()
+                data = resp.json()
+
+                for deal in data:
+                    title = deal.get("title", "")
+                    sale_price = float(deal.get("salePrice", 0))
+                    normal_price = float(deal.get("normalPrice", 0))
+                    savings = float(deal.get("savings", 0))
+                    thumb = deal.get("thumb", "")
+                    steam_app_id = deal.get("steamAppID", "")
+                    store_id_val = str(deal.get("storeID", ""))
+                    deal_id = deal.get("dealID", "")
+                    expiry_raw = deal.get("expiry", None)
+
+                    if savings < 5:
+                        continue
+
+                    store_slug = CHEAPSHARK_STORE_MAP.get(store_id_val, None)
+                    if not store_slug or store_slug not in target_slugs:
+                        continue
+
+                    discount = int(savings)
+                    expires_at = _parse_unix_ts(expiry_raw)
+
+                    if steam_app_id and store_slug == "steam":
+                        slug = f"steam-{steam_app_id}"
+                        image_url = f"https://cdn.akamai.steamstatic.com/steam/apps/{steam_app_id}/header.jpg"
+                        deal_url = f"https://store.steampowered.com/app/{steam_app_id}"
+                    else:
+                        slug = f"{store_slug}-{deal_id}"[:300]
+                        image_url = thumb
+                        deal_url = _build_official_url(store_slug, title, steam_app_id)
+
+                    defaults = {
+                        "name": title,
+                        "normal_price": Decimal(str(normal_price)),
+                        "current_price": Decimal(str(sale_price)),
+                        "discount_percent": discount,
+                        "deal_url": deal_url,
+                        "is_on_sale": True,
+                        "image_url": image_url,
+                    }
+                    if expires_at:
+                        defaults["expires_at"] = expires_at
+
+                    game, created = Game.objects.update_or_create(
+                        slug=slug,
+                        store=self.stores[store_slug],
+                        defaults=defaults,
+                    )
+                    self._set_started_at(game, created)
+                    deals.append(game)
         except Exception as e:
             logger.error(f"Error fetching CheapShark deals: {e}")
         return deals
@@ -353,6 +433,8 @@ class DealFetcher:
         if self._should_fetch("steam"):
             logger.info("Fetching Steam deals...")
             all_games.extend(self.fetch_steam_deals())
+            logger.info("Fetching Steam search deals...")
+            all_games.extend(self.fetch_steam_search_deals())
             fetched_slugs.add("steam")
 
         logger.info("Fetching CheapShark deals (filtered stores)...")
@@ -365,9 +447,10 @@ class DealFetcher:
         now = django_tz.now()
 
         expired = Game.objects.filter(is_on_sale=True, expires_at__lt=now)
+        expired_count = expired.count()
         expired.update(is_on_sale=False, started_at=None)
-        if expired.exists():
-            logger.info(f"Marked {expired.count()} expired deals as no longer on sale")
+        if expired_count:
+            logger.info(f"Marked {expired_count} expired deals as no longer on sale")
 
         if fetched_slugs:
             updated_keys = {(g.store.slug, g.slug) for g in all_games}
