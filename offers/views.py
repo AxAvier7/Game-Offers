@@ -57,7 +57,9 @@ def landing(request):
     games = games.filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
 
     if show_free:
-        games = games.filter(current_price=0)
+        games = games.filter(
+            Q(current_price=0) | Q(discount_percent__gte=min_discount)
+        )
     else:
         games = games.filter(discount_percent__gte=min_discount, current_price__gt=0)
 
@@ -129,6 +131,8 @@ def dashboard(request):
     else:
         show_free = profile.include_free
 
+    selected_store_slugs = request.GET.getlist("store")
+
     SORT_OPTIONS = {
         "discount_desc": ["-discount_percent"],
         "name_asc": ["name"],
@@ -149,8 +153,13 @@ def dashboard(request):
         store__in=subscribed_stores,
     ).filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
 
+    if selected_store_slugs:
+        base = base.filter(store__slug__in=selected_store_slugs)
+
     if show_free:
-        deals = base.filter(current_price=0)
+        deals = base.filter(
+            Q(current_price=0) | Q(discount_percent__gte=display_discount)
+        )
     else:
         deals = base.filter(
             discount_percent__gte=display_discount,
@@ -186,6 +195,7 @@ def dashboard(request):
         "current_discount": display_discount,
         "show_free": show_free,
         "current_sort": current_sort,
+        "selected_store_slugs": selected_store_slugs,
     })
 
 

@@ -43,6 +43,21 @@
                     <option value="end_desc" {% if current_sort == "end_desc" %}selected{% endif %}>Ending Latest</option>
                 </select>
             </div>
+            {% if subscribed_stores %}
+            <div class="filter-group" style="flex-basis:100%;">
+                <label class="filter-label">Stores</label>
+                <div class="store-chip-list">
+                    {% for store in subscribed_stores %}
+                    <label class="store-chip">
+                        <input type="checkbox" name="store" value="{{ store.slug }}"
+                               {% if store.slug in selected_store_slugs or not selected_store_slugs %}checked{% endif %}>
+                        <span>{{ store.name }}</span>
+                    </label>
+                    {% endfor %}
+                    <a href="{% url 'store_selection' %}" class="btn btn-secondary btn-sm">Manage Stores</a>
+                </div>
+            </div>
+            {% endif %}
             <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
             <button type="button" id="dash-save-pref-btn" class="btn btn-outline btn-sm">
                 <span id="dash-save-pref-text">Save as Preference</span>
