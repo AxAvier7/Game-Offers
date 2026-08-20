@@ -98,4 +98,6 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'landing'
 
+DEPLOY_VERSION = os.environ.get('RAILWAY_GIT_COMMIT_SHA', os.environ.get('GIT_COMMIT_SHA', 'local'))[:8]
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
