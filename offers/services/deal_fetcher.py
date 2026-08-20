@@ -1,5 +1,7 @@
+import re
 import requests
 import logging
+import urllib.parse
 from datetime import datetime, timezone
 from decimal import Decimal
 from offers.models import Store, Game, Deal, Notification, UserProfile
@@ -12,7 +14,6 @@ CHEAPSHARK_STORE_MAP = {
     "1": "steam",
     "7": "gog",
     "25": "epic-games",
-    "2": "gog",
     "23": "humble-bundle",
     "21": "humble-bundle",
 }
@@ -53,6 +54,13 @@ STORE_CONFIGS = {
         "icon": "xbox",
         "base_url": "https://www.xbox.com",
     },
+    "microsoft-store": {
+        "name": "Microsoft Store",
+        "slug": "microsoft-store",
+        "color": "#0078d4",
+        "icon": "microsoft",
+        "base_url": "https://www.microsoft.com/store",
+    },
     "nintendo": {
         "name": "Nintendo eShop",
         "slug": "nintendo",
@@ -73,6 +81,41 @@ STORE_CONFIGS = {
         "color": "#0d96f6",
         "icon": "apple",
         "base_url": "https://www.apple.com/app-store",
+    },
+    "ea-app": {
+        "name": "EA App",
+        "slug": "ea-app",
+        "color": "#fa6308",
+        "icon": "ea",
+        "base_url": "https://www.ea.com/ea-app",
+    },
+    "ubisoft-connect": {
+        "name": "Ubisoft Connect",
+        "slug": "ubisoft-connect",
+        "color": "#000000",
+        "icon": "ubisoft",
+        "base_url": "https://store.ubisoft.com",
+    },
+    "battlenet": {
+        "name": "Battle.net",
+        "slug": "battlenet",
+        "color": "#148eff",
+        "icon": "battlenet",
+        "base_url": "https://shop.battle.net",
+    },
+    "itch-io": {
+        "name": "itch.io",
+        "slug": "itch-io",
+        "color": "#fa5c5c",
+        "icon": "itch",
+        "base_url": "https://itch.io",
+    },
+    "epic-games-mobile": {
+        "name": "Epic Games Store Móvil",
+        "slug": "epic-games-mobile",
+        "color": "#005fcc",
+        "icon": "epic-mobile",
+        "base_url": "https://store.epicgames.com",
     },
     "humble-bundle": {
         "name": "Humble Bundle",
@@ -106,6 +149,53 @@ HEADERS = {
 }
 
 
+def _slugify_title(title):
+    s = title.lower().strip()
+    s = re.sub(r"[^\w\s-]", "", s)
+    s = re.sub(r"[\s_]+", "-", s)
+    s = re.sub(r"-+", "-", s)
+    return s.strip("-")
+
+
+def _build_official_url(store_slug, game_title, steam_app_id=None):
+    q = urllib.parse.quote_plus(game_title)
+    slug = _slugify_title(game_title)
+
+    if store_slug == "steam" and steam_app_id:
+        return f"https://store.steampowered.com/app/{steam_app_id}"
+    if store_slug == "steam":
+        return f"https://store.steampowered.com/search?term={q}"
+    if store_slug == "gog":
+        return f"https://www.gog.com/en/games?search={q}"
+    if store_slug == "epic-games":
+        return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
+    if store_slug == "playstation":
+        return f"https://store.playstation.com/search/{q}"
+    if store_slug == "xbox":
+        return f"https://www.xbox.com/en-US/search?q={q}"
+    if store_slug == "microsoft-store":
+        return f"https://www.microsoft.com/store/search?q={q}"
+    if store_slug == "nintendo":
+        return f"https://www.nintendo.com/us/search/#q={q}"
+    if store_slug == "humble-bundle":
+        return f"https://www.humblebundle.com/store/search?sort=bestselling&search={q}"
+    if store_slug == "ea-app":
+        return f"https://www.ea.com/games/library"
+    if store_slug == "ubisoft-connect":
+        return f"https://store.ubisoft.com/search?q={q}"
+    if store_slug == "battlenet":
+        return f"https://shop.battle.net/search?q={q}"
+    if store_slug == "itch-io":
+        return f"https://itch.io/games?q={q}"
+    if store_slug == "epic-games-mobile":
+        return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
+    if store_slug == "play-store":
+        return f"https://play.google.com/store/search?q={q}"
+    if store_slug == "apple-app-store":
+        return f"https://apps.apple.com/search?term={q}"
+    return None
+
+
 def _parse_cheapshark_expiry(expiry_val):
     if not expiry_val:
         return None
@@ -116,18 +206,6 @@ def _parse_cheapshark_expiry(expiry_val):
         return datetime.fromtimestamp(ts, tz=timezone.utc)
     except (ValueError, TypeError, OSError):
         return None
-
-
-def _cheapshark_store_ids_for_slugs(target_slugs):
-    reverse = {}
-    for cs_id, slug in CHEAPSHARK_STORE_MAP.items():
-        if slug in target_slugs:
-            reverse[slug] = cs_id
-    result = set()
-    for slug in target_slugs:
-        if slug in reverse:
-            result.add(reverse[slug])
-    return result
 
 
 class DealFetcher:
@@ -207,7 +285,6 @@ class DealFetcher:
                 thumb = deal.get("thumb", "")
                 steam_app_id = deal.get("steamAppID", "")
                 store_id_val = str(deal.get("storeID", ""))
-                deal_url = deal.get("dealID", "")
                 expiry_raw = deal.get("expiry", None)
 
                 if savings < 10:
@@ -223,18 +300,18 @@ class DealFetcher:
                 if steam_app_id and store_slug == "steam":
                     slug = f"steam-{steam_app_id}"
                     image_url = f"https://cdn.akamai.steamstatic.com/steam/apps/{steam_app_id}/header.jpg"
-                    full_deal_url = f"https://store.steampowered.com/app/{steam_app_id}"
+                    deal_url = f"https://store.steampowered.com/app/{steam_app_id}"
                 else:
-                    slug = f"{store_slug}-{deal_url.replace('/', '-')}"[:300]
+                    slug = f"{store_slug}-{_slugify_title(title)}"[:300]
                     image_url = thumb
-                    full_deal_url = f"https://www.cheapshark.com/redirect?dealID={deal_url}"
+                    deal_url = _build_official_url(store_slug, title)
 
                 defaults = {
                     "name": title,
                     "normal_price": Decimal(str(normal_price)),
                     "current_price": Decimal(str(sale_price)),
                     "discount_percent": discount,
-                    "deal_url": full_deal_url,
+                    "deal_url": deal_url,
                     "is_on_sale": True,
                     "image_url": image_url,
                 }
