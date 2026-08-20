@@ -375,6 +375,16 @@ a:hover { color: var(--accent-hover); }
   border: 1px solid rgba(255, 152, 0, 0.2);
 }
 
+.deal-date {
+  font-size: 0.72rem;
+  color: #4fc3f7;
+  white-space: nowrap;
+  padding: 0.2rem 0.5rem;
+  background: rgba(79, 195, 247, 0.1);
+  border-radius: 6px;
+  border: 1px solid rgba(79, 195, 247, 0.2);
+}
+
 /* ===== SECTION HEADERS ===== */
 .section-header {
   display: flex;

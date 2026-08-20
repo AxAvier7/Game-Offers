@@ -10,8 +10,9 @@ from django.contrib import messages
 from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
+from django.utils import timezone
 from .models import Store, Game, UserProfile, Deal, Notification
-from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
+from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores, PC_STORE_SLUGS
 
 
 class RegisterForm(UserCreationForm):
@@ -47,6 +48,9 @@ def landing(request):
         min_discount = int(min_discount)
     except (ValueError, TypeError):
         min_discount = 0
+
+    now = timezone.now()
+    games = games.filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
 
     if show_free:
         games = games.filter(current_price=0)
@@ -98,19 +102,35 @@ def dashboard(request):
     profile = request.user.profile
     subscribed_stores = profile.stores.all()
 
-    if profile.include_free:
-        deals = Game.objects.filter(
-            is_on_sale=True,
-            store__in=subscribed_stores,
-            discount_percent__gte=profile.min_discount_percent,
-        ).select_related("store").order_by("-discount_percent")[:50]
+    if "discount" in request.GET:
+        try:
+            display_discount = int(request.GET.get("discount"))
+            display_discount = max(0, min(90, display_discount))
+        except (ValueError, TypeError):
+            display_discount = profile.min_discount_percent
     else:
-        deals = Game.objects.filter(
-            is_on_sale=True,
-            store__in=subscribed_stores,
-            discount_percent__gte=profile.min_discount_percent,
+        display_discount = profile.min_discount_percent
+
+    if "free" in request.GET:
+        show_free = request.GET.get("free") == "on"
+    else:
+        show_free = profile.include_free
+
+    now = timezone.now()
+    base = Game.objects.filter(
+        is_on_sale=True,
+        store__in=subscribed_stores,
+    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now))
+
+    if show_free:
+        deals = base.filter(current_price=0)
+    else:
+        deals = base.filter(
+            discount_percent__gte=display_discount,
             current_price__gt=0,
-        ).select_related("store").order_by("-discount_percent")[:50]
+        )
+
+    deals = deals.select_related("store").order_by("-discount_percent")[:50]
 
     notifications = Notification.objects.filter(
         user=request.user, read=False
@@ -124,6 +144,8 @@ def dashboard(request):
         "notifications": notifications,
         "unread_count": unread_count,
         "profile": profile,
+        "current_discount": display_discount,
+        "show_free": show_free,
     })
 
 
@@ -161,6 +183,7 @@ def store_selection(request):
     return render(request, "offers/store_selection.html", {
         "stores": stores,
         "profile": profile,
+        "pc_store_slugs": PC_STORE_SLUGS,
     })
 
 
@@ -169,10 +192,11 @@ def search_games(request):
     query = request.GET.get("q", "").strip()
     results = []
     if query and len(query) >= 2:
+        now = timezone.now()
         results = Game.objects.filter(
             Q(name__icontains=query) | Q(slug__icontains=query),
             is_on_sale=True,
-        ).select_related("store").order_by("-discount_percent")[:30]
+        ).filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now)).select_related("store").order_by("-discount_percent")[:30]
     return render(request, "offers/search.html", {
         "query": query,
         "results": results,

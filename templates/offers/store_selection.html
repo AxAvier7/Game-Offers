@@ -10,6 +10,11 @@
 <form method="post">
     {% csrf_token %}
 
+    <div style="display:flex;gap:0.75rem;margin-bottom:1.5rem;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary btn-sm" id="select-all-btn">&#10003; Select All Stores</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="select-pc-btn">&#128187; Select PC Stores</button>
+    </div>
+
     <div class="checkbox-grid">
         {% for store in stores %}
         <div class="checkbox-card">
@@ -65,4 +70,29 @@
 
     <button type="submit" class="btn btn-primary" style="margin-top:1rem;">Save Preferences</button>
 </form>
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var pcSlugs = {{ pc_store_slugs|safe }};
+    var checkboxes = document.querySelectorAll('input[name="stores"]');
+
+    var selectAllBtn = document.getElementById('select-all-btn');
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', function() {
+            checkboxes.forEach(function(cb) { cb.checked = true; });
+        });
+    }
+
+    var selectPcBtn = document.getElementById('select-pc-btn');
+    if (selectPcBtn) {
+        selectPcBtn.addEventListener('click', function() {
+            checkboxes.forEach(function(cb) {
+                cb.checked = pcSlugs.indexOf(cb.value) !== -1;
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
 {% endblock %}

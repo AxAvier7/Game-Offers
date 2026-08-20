@@ -10,6 +10,35 @@
     </form>
 </div>
 
+<div class="filter-bar">
+    <form method="get" action="{% url 'dashboard' %}" id="dashboard-filter-form">
+        <div class="filter-bar-inner">
+            <div class="filter-group">
+                <label class="filter-label">Minimum Discount</label>
+                <div class="filter-slider-wrap">
+                    <input type="range" name="discount" id="dash-discount-range"
+                           min="0" max="90" step="5"
+                           value="{{ current_discount }}">
+                    <span class="filter-slider-value" id="dash-discount-value">{{ current_discount }}%</span>
+                </div>
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Show Free Games</label>
+                <label class="toggle-switch">
+                    <input type="checkbox" name="free" value="on"
+                           id="dash-free-toggle" {% if show_free %}checked{% endif %}>
+                    <span class="toggle-slider"></span>
+                </label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Apply Filter</button>
+            <button type="button" id="dash-save-pref-btn" class="btn btn-outline btn-sm">
+                <span id="dash-save-pref-text">Save as Preference</span>
+                <span id="dash-save-pref-ok" style="display:none;color:var(--accent);">&#10003; Saved!</span>
+            </button>
+        </div>
+    </form>
+</div>
+
 {% if not subscribed_stores %}
 <div class="empty-state">
     <div class="icon">&#128722;</div>
@@ -42,9 +71,12 @@
         </div>
         <div class="deal-card-footer">
             <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
-            <div style="display:flex;gap:0.5rem;align-items:center;">
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                {% if game.started_at %}
+                <span class="deal-date" title="Offer started">Starts {{ game.started_at|date:"M j, Y" }}</span>
+                {% endif %}
                 {% if game.expires_at %}
-                <span class="deal-expiry" title="Offer expires">Ends {{ game.expires_at|timesince }} left</span>
+                <span class="deal-expiry" title="Offer ends">Ends {{ game.expires_at|date:"M j, Y" }}</span>
                 {% endif %}
                 {% if game.deal_url %}
                 <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
@@ -55,4 +87,65 @@
     {% endfor %}
 </div>
 {% endif %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var range = document.getElementById('dash-discount-range');
+    var value = document.getElementById('dash-discount-value');
+    var freeToggle = document.getElementById('dash-free-toggle');
+
+    if (range && value) {
+        range.addEventListener('input', function() {
+            value.textContent = this.value + '%';
+        });
+    }
+    if (freeToggle && range) {
+        freeToggle.addEventListener('change', function() {
+            if (this.checked) {
+                range.disabled = true;
+                range.style.opacity = '0.4';
+            } else {
+                range.disabled = false;
+                range.style.opacity = '1';
+            }
+        });
+        if (freeToggle.checked) {
+            range.disabled = true;
+            range.style.opacity = '0.4';
+        }
+    }
+
+    var saveBtn = document.getElementById('dash-save-pref-btn');
+    if (saveBtn) {
+        saveBtn.addEventListener('click', function() {
+            var discount = range ? range.value : 0;
+            var free = freeToggle ? freeToggle.checked : false;
+            var formData = new FormData();
+            formData.append('discount', discount);
+            if (free) formData.append('free', 'on');
+
+            fetch('{% url "save_filter_preference" %}', {
+                method: 'POST',
+                body: formData,
+                headers: {'X-CSRFToken': '{{ csrf_token }}'}
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.status === 'ok') {
+                    var txt = document.getElementById('dash-save-pref-text');
+                    var ok = document.getElementById('dash-save-pref-ok');
+                    txt.style.display = 'none';
+                    ok.style.display = 'inline';
+                    setTimeout(function() {
+                        txt.style.display = 'inline';
+                        ok.style.display = 'none';
+                    }, 2000);
+                }
+            });
+        });
+    }
+});
+</script>
+{% endblock %}
 {% endblock %}

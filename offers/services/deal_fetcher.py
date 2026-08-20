@@ -18,6 +18,18 @@ CHEAPSHARK_STORE_MAP = {
     "21": "humble-bundle",
 }
 
+PC_STORE_SLUGS = [
+    "steam",
+    "epic-games",
+    "gog",
+    "microsoft-store",
+    "ea-app",
+    "ubisoft-connect",
+    "battlenet",
+    "itch-io",
+    "humble-bundle",
+]
+
 STORE_CONFIGS = {
     "steam": {
         "name": "Steam",
@@ -256,6 +268,9 @@ class DealFetcher:
                                 "image_url": image_url,
                             },
                         )
+                        if created or game.started_at is None:
+                            game.started_at = django_tz.now()
+                            game.save(update_fields=["started_at"])
                         deals.append(game)
         except Exception as e:
             logger.error(f"Error fetching Steam deals: {e}")
@@ -323,6 +338,9 @@ class DealFetcher:
                     store=self.stores[store_slug],
                     defaults=defaults,
                 )
+                if created or game.started_at is None:
+                    game.started_at = django_tz.now()
+                    game.save(update_fields=["started_at"])
                 deals.append(game)
         except Exception as e:
             logger.error(f"Error fetching CheapShark deals: {e}")
@@ -330,13 +348,39 @@ class DealFetcher:
 
     def fetch_all_deals(self):
         all_games = []
+        fetched_slugs = set()
 
         if self._should_fetch("steam"):
             logger.info("Fetching Steam deals...")
             all_games.extend(self.fetch_steam_deals())
+            fetched_slugs.add("steam")
 
         logger.info("Fetching CheapShark deals (filtered stores)...")
         all_games.extend(self.fetch_cheapshark_deals())
+        if self.store_slugs is None:
+            fetched_slugs.update(CHEAPSHARK_STORE_MAP.values())
+        else:
+            fetched_slugs.update(set(self.store_slugs) & set(CHEAPSHARK_STORE_MAP.values()))
+
+        now = django_tz.now()
+
+        expired = Game.objects.filter(is_on_sale=True, expires_at__lt=now)
+        expired.update(is_on_sale=False, started_at=None)
+        if expired.exists():
+            logger.info(f"Marked {expired.count()} expired deals as no longer on sale")
+
+        if fetched_slugs:
+            updated_keys = {(g.store.slug, g.slug) for g in all_games}
+            stale = Game.objects.filter(store__slug__in=fetched_slugs, is_on_sale=True)
+            count = 0
+            for game in stale:
+                if (game.store.slug, game.slug) not in updated_keys:
+                    game.is_on_sale = False
+                    game.started_at = None
+                    game.save(update_fields=["is_on_sale", "started_at"])
+                    count += 1
+            if count:
+                logger.info(f"Marked {count} stale games as no longer on sale")
 
         logger.info(f"Total deals found: {len(all_games)}")
         return all_games
