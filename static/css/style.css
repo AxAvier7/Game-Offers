@@ -89,6 +89,23 @@ a:hover { color: var(--accent-hover); }
   background: rgba(233,69,96,0.15);
 }
 
+.nav-link-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 1rem;
+  font-family: inherit;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.nav-link-btn:hover {
+  color: var(--text-primary);
+  background: rgba(233,69,96,0.15);
+}
+
 .nav-badge {
   background: var(--accent);
   color: #fff;
