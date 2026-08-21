@@ -26,7 +26,6 @@ PC_STORE_SLUGS = [
     "ea-app",
     "ubisoft-connect",
     "battlenet",
-    "itch-io",
     "humble-bundle",
 ]
 
@@ -126,14 +125,6 @@ STORE_CONFIGS = {
         "icon": "battlenet",
         "image_url": "/static/img/stores/battlenet.svg",
         "base_url": "https://shop.battle.net",
-    },
-    "itch-io": {
-        "name": "itch.io",
-        "slug": "itch-io",
-        "color": "#fa5c5c",
-        "icon": "itch",
-        "image_url": "/static/img/stores/itch-io.svg",
-        "base_url": "https://itch.io",
     },
     "epic-games-mobile": {
         "name": "Epic Games Store Móvil",
