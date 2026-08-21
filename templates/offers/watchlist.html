@@ -117,10 +117,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.querySelectorAll('.watchlist-remove-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
-            var savedId = this.dataset.savedId;
             var item = this.closest('.watchlist-item');
+            var gameId = item.dataset.gameId;
             var fd = new FormData();
-            fd.append('game_id', item.querySelector('[data-game-id]') ? item.querySelector('[data-game-id]').dataset.gameId : '');
+            fd.append('game_id', gameId);
             fd.append('notify_minutes', '0');
             fetch('/api/toggle-save/', {
                 method: 'POST',
