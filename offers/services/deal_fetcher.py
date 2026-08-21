@@ -22,10 +22,6 @@ PC_STORE_SLUGS = [
     "steam",
     "epic-games",
     "gog",
-    "microsoft-store",
-    "ea-app",
-    "ubisoft-connect",
-    "battlenet",
     "humble-bundle",
 ]
 
@@ -53,86 +49,6 @@ STORE_CONFIGS = {
         "icon": "gog",
         "image_url": "/static/img/stores/gog.svg",
         "base_url": "https://www.gog.com",
-    },
-    "playstation": {
-        "name": "PlayStation Store",
-        "slug": "playstation",
-        "color": "#003791",
-        "icon": "playstation",
-        "image_url": "/static/img/stores/playstation.svg",
-        "base_url": "https://store.playstation.com",
-    },
-    "xbox": {
-        "name": "Xbox / Microsoft Store",
-        "slug": "xbox",
-        "color": "#107c10",
-        "icon": "xbox",
-        "image_url": "/static/img/stores/xbox.svg",
-        "base_url": "https://www.xbox.com",
-    },
-    "microsoft-store": {
-        "name": "Microsoft Store",
-        "slug": "microsoft-store",
-        "color": "#0078d4",
-        "icon": "microsoft",
-        "image_url": "/static/img/stores/microsoft-store.svg",
-        "base_url": "https://www.microsoft.com/store",
-    },
-    "nintendo": {
-        "name": "Nintendo eShop",
-        "slug": "nintendo",
-        "color": "#e60012",
-        "icon": "nintendo",
-        "image_url": "/static/img/stores/nintendo.svg",
-        "base_url": "https://www.nintendo.com",
-    },
-    "play-store": {
-        "name": "Google Play Store",
-        "slug": "play-store",
-        "color": "#01875f",
-        "icon": "playstore",
-        "image_url": "/static/img/stores/play-store.svg",
-        "base_url": "https://play.google.com",
-    },
-    "apple-app-store": {
-        "name": "Apple App Store",
-        "slug": "apple-app-store",
-        "color": "#0d96f6",
-        "icon": "apple",
-        "image_url": "/static/img/stores/apple-app-store.svg",
-        "base_url": "https://www.apple.com/app-store",
-    },
-    "ea-app": {
-        "name": "EA App",
-        "slug": "ea-app",
-        "color": "#fa6308",
-        "icon": "ea",
-        "image_url": "/static/img/stores/ea-app.svg",
-        "base_url": "https://www.ea.com/ea-app",
-    },
-    "ubisoft-connect": {
-        "name": "Ubisoft Connect",
-        "slug": "ubisoft-connect",
-        "color": "#000000",
-        "icon": "ubisoft",
-        "image_url": "/static/img/stores/ubisoft-connect.svg",
-        "base_url": "https://store.ubisoft.com",
-    },
-    "battlenet": {
-        "name": "Battle.net",
-        "slug": "battlenet",
-        "color": "#148eff",
-        "icon": "battlenet",
-        "image_url": "/static/img/stores/battlenet.svg",
-        "base_url": "https://shop.battle.net",
-    },
-    "epic-games-mobile": {
-        "name": "Epic Games Store Móvil",
-        "slug": "epic-games-mobile",
-        "color": "#005fcc",
-        "icon": "epic-mobile",
-        "image_url": "/static/img/stores/epic-games-mobile.svg",
-        "base_url": "https://store.epicgames.com",
     },
     "humble-bundle": {
         "name": "Humble Bundle",
@@ -162,6 +78,9 @@ def get_or_create_stores():
             store.image_url = config.get("image_url", "")
             store.save(update_fields=["image_url"])
         stores[slug] = store
+
+    Store.objects.exclude(slug__in=STORE_CONFIGS.keys()).update(is_active=False)
+
     return stores
 
 
@@ -188,8 +107,6 @@ def _gog_slug(title):
 
 def _build_official_url(store_slug, game_title, steam_app_id=None):
     q = urllib.parse.quote(game_title)
-    slug = _slugify_title(game_title)
-
     if store_slug == "steam" and steam_app_id:
         return f"https://store.steampowered.com/app/{steam_app_id}"
     if store_slug == "steam":
@@ -198,30 +115,8 @@ def _build_official_url(store_slug, game_title, steam_app_id=None):
         return f"https://www.gog.com/en/game/{_gog_slug(game_title)}"
     if store_slug == "epic-games":
         return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
-    if store_slug == "playstation":
-        return f"https://store.playstation.com/search/{q}"
-    if store_slug == "xbox":
-        return f"https://www.xbox.com/en-US/search?q={q}"
-    if store_slug == "microsoft-store":
-        return f"https://www.microsoft.com/store/search?q={q}"
-    if store_slug == "nintendo":
-        return f"https://www.nintendo.com/us/search/#q={q}"
     if store_slug == "humble-bundle":
         return f"https://www.humblebundle.com/store/search?search={q}"
-    if store_slug == "ea-app":
-        return f"https://www.ea.com/games/library"
-    if store_slug == "ubisoft-connect":
-        return f"https://store.ubisoft.com/search?q={q}"
-    if store_slug == "battlenet":
-        return f"https://shop.battle.net/search?q={q}"
-    if store_slug == "itch-io":
-        return f"https://itch.io/games?q={q}"
-    if store_slug == "epic-games-mobile":
-        return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
-    if store_slug == "play-store":
-        return f"https://play.google.com/store/search?q={q}"
-    if store_slug == "apple-app-store":
-        return f"https://apps.apple.com/search?term={q}"
     return None
 
 
