@@ -4,7 +4,29 @@
 {% block content %}
 <div class="section-header">
     <h2>&#9200; Upcoming Deals</h2>
-    <span style="color:var(--text-muted);font-size:0.85rem;">Deals sorted by start date (newest first)</span>
+    <span style="color:var(--text-muted);font-size:0.85rem;">Deals about to start</span>
+</div>
+
+<div class="filter-bar">
+    <form method="get" action="{% url 'upcoming_deals' %}" id="upcoming-filter-form">
+        <div class="filter-bar-inner">
+            <div class="filter-group">
+                <label class="filter-label">Sort By</label>
+                <select name="sort" id="upcoming-sort-select" class="filter-select">
+                    <option value="start_asc" {% if current_sort == "start_asc" %}selected{% endif %}>Starting Soonest</option>
+                    <option value="start_desc" {% if current_sort == "start_desc" %}selected{% endif %}>Starting Latest</option>
+                    <option value="discount_desc" {% if current_sort == "discount_desc" %}selected{% endif %}>Biggest Discount</option>
+                    <option value="name_asc" {% if current_sort == "name_asc" %}selected{% endif %}>Name (A-Z)</option>
+                    <option value="name_desc" {% if current_sort == "name_desc" %}selected{% endif %}>Name (Z-A)</option>
+                    <option value="store_asc" {% if current_sort == "store_asc" %}selected{% endif %}>Store</option>
+                    <option value="price_asc" {% if current_sort == "price_asc" %}selected{% endif %}>Price (low to high)</option>
+                    <option value="price_desc" {% if current_sort == "price_desc" %}selected{% endif %}>Price (high to low)</option>
+                    <option value="end_asc" {% if current_sort == "end_asc" %}selected{% endif %}>Ending Soonest</option>
+                    <option value="end_desc" {% if current_sort == "end_desc" %}selected{% endif %}>Ending Latest</option>
+                </select>
+            </div>
+        </div>
+    </form>
 </div>
 
 {% if not subscribed_stores %}
@@ -18,7 +40,7 @@
 <div class="empty-state">
     <div class="icon">&#128270;</div>
     <h3>No upcoming deals found</h3>
-    <p style="margin-bottom:1rem;">Deals with start dates will appear here.</p>
+    <p style="margin-bottom:1rem;">No deals are scheduled to start soon. Check back later or refresh deals from your dashboard.</p>
     <a href="{% url 'dashboard' %}" class="btn btn-secondary">Go to Dashboard</a>
 </div>
 {% else %}
@@ -47,7 +69,7 @@
         <div class="deal-card-footer">
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
                 {% if game.started_at %}
-                <span class="deal-date" title="Offer started">Started {{ game.started_at|date:"M j, Y" }}</span>
+                <span class="deal-date" title="Offer starts">Starts {{ game.started_at|date:"M j, Y" }}</span>
                 {% endif %}
                 {% if game.expires_at %}
                 <span class="deal-expiry" title="Offer ends">Ends {{ game.expires_at|date:"M j, Y" }}</span>
@@ -64,4 +86,17 @@
 </div>
 {% include "offers/_pagination.html" %}
 {% endif %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var sortSelect = document.getElementById('upcoming-sort-select');
+    if (sortSelect) {
+        sortSelect.addEventListener('change', function() {
+            document.getElementById('upcoming-filter-form').submit();
+        });
+    }
+});
+</script>
+{% endblock %}
 {% endblock %}

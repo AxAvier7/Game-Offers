@@ -343,21 +343,46 @@ def upcoming_deals(request):
     profile = request.user.profile
     subscribed_stores = profile.stores.all()
 
+    SORT_OPTIONS = {
+        "discount_desc": ["-discount_percent"],
+        "name_asc": ["name"],
+        "name_desc": ["-name"],
+        "store_asc": ["store__name", "-discount_percent"],
+        "price_asc": ["current_price", "-discount_percent"],
+        "price_desc": ["-current_price", "-discount_percent"],
+        "end_asc": ["expires_at"],
+        "end_desc": ["-expires_at"],
+        "start_asc": ["started_at"],
+        "start_desc": ["-started_at"],
+    }
+    current_sort = request.GET.get("sort", "start_asc")
+    if current_sort not in SORT_OPTIONS:
+        current_sort = "start_asc"
+
     now = timezone.now()
     deals = Game.objects.filter(
         is_on_sale=True,
         store__in=subscribed_stores,
         started_at__isnull=False,
-        started_at__lte=now,
+        started_at__gte=now,
     ).filter(
         Q(expires_at__isnull=True) | Q(expires_at__gte=now)
-    ).select_related("store").order_by("-started_at")
+    ).select_related("store")
 
-    paginator = Paginator(deals, 60)
+    if current_sort in ("end_asc", "end_desc"):
+        with_expiry = deals.filter(expires_at__isnull=False)
+        without_expiry = deals.filter(expires_at__isnull=True)
+        ordered = list(with_expiry.order_by(*SORT_OPTIONS[current_sort]))
+        ordered.extend(without_expiry)
+        paginator = Paginator(ordered, 60)
+    else:
+        deals = deals.order_by(*SORT_OPTIONS[current_sort])
+        paginator = Paginator(deals, 60)
     page_obj = paginator.get_page(request.GET.get("page"))
 
     return render(request, "offers/upcoming.html", {
         "deals": page_obj.object_list,
         "page_obj": page_obj,
         "subscribed_stores": subscribed_stores,
+        "current_sort": current_sort,
     })
