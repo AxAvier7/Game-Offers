@@ -12,10 +12,18 @@ logger = logging.getLogger(__name__)
 
 CHEAPSHARK_STORE_MAP = {
     "1": "steam",
+    "3": "greenman-gaming",
     "7": "gog",
+    "11": "humble-bundle",
+    "15": "fanatical",
+    "21": "wingamestore",
+    "23": "gamebillet",
     "25": "epic-games",
-    "23": "humble-bundle",
-    "21": "humble-bundle",
+    "27": "gamesplanet",
+    "28": "gamesload",
+    "30": "indiegala",
+    "35": "dreamgame",
+    "2": "gamersgate",
 }
 
 PC_STORE_SLUGS = [
@@ -23,6 +31,15 @@ PC_STORE_SLUGS = [
     "epic-games",
     "gog",
     "humble-bundle",
+    "greenman-gaming",
+    "gamersgate",
+    "fanatical",
+    "indiegala",
+    "gamesplanet",
+    "gamesload",
+    "dreamgame",
+    "wingamestore",
+    "gamebillet",
 ]
 
 STORE_CONFIGS = {
@@ -57,6 +74,78 @@ STORE_CONFIGS = {
         "icon": "humble",
         "image_url": "/static/img/stores/humble-bundle.svg",
         "base_url": "https://www.humblebundle.com",
+    },
+    "greenman-gaming": {
+        "name": "Green Man Gaming",
+        "slug": "greenman-gaming",
+        "color": "#00a651",
+        "icon": "gmg",
+        "image_url": "/static/img/stores/greenman-gaming.svg",
+        "base_url": "https://www.greenmangaming.com",
+    },
+    "gamersgate": {
+        "name": "GamersGate",
+        "slug": "gamersgate",
+        "color": "#3b6e8f",
+        "icon": "gg",
+        "image_url": "/static/img/stores/gamersgate.svg",
+        "base_url": "https://www.gamersgate.com",
+    },
+    "fanatical": {
+        "name": "Fanatical",
+        "slug": "fanatical",
+        "color": "#ff4444",
+        "icon": "fan",
+        "image_url": "/static/img/stores/fanatical.svg",
+        "base_url": "https://www.fanatical.com",
+    },
+    "indiegala": {
+        "name": "IndieGala",
+        "slug": "indiegala",
+        "color": "#7b2d8e",
+        "icon": "ig",
+        "image_url": "/static/img/stores/indiegala.svg",
+        "base_url": "https://www.indiegala.com",
+    },
+    "gamesplanet": {
+        "name": "Gamesplanet",
+        "slug": "gamesplanet",
+        "color": "#0066cc",
+        "icon": "gp",
+        "image_url": "/static/img/stores/gamesplanet.svg",
+        "base_url": "https://www.gamesplanet.com",
+    },
+    "gamesload": {
+        "name": "Gamesload",
+        "slug": "gamesload",
+        "color": "#e2001a",
+        "icon": "gl",
+        "image_url": "/static/img/stores/gamesload.svg",
+        "base_url": "https://www.gamesload.com",
+    },
+    "dreamgame": {
+        "name": "DreamGame",
+        "slug": "dreamgame",
+        "color": "#1a1a2e",
+        "icon": "dg",
+        "image_url": "/static/img/stores/dreamgame.svg",
+        "base_url": "https://www.dreamgame.com",
+    },
+    "wingamestore": {
+        "name": "WinGameStore",
+        "slug": "wingamestore",
+        "color": "#ff6600",
+        "icon": "wg",
+        "image_url": "/static/img/stores/wingamestore.svg",
+        "base_url": "https://www.wingamestore.com",
+    },
+    "gamebillet": {
+        "name": "GameBillet",
+        "slug": "gamebillet",
+        "color": "#00b4d8",
+        "icon": "gb",
+        "image_url": "/static/img/stores/gamebillet.svg",
+        "base_url": "https://www.gamebillet.com",
     },
 }
 
@@ -117,6 +206,24 @@ def _build_official_url(store_slug, game_title, steam_app_id=None):
         return f"https://store.epicgames.com/en-US/browse?q={q}&sortBy=relevancy"
     if store_slug == "humble-bundle":
         return f"https://www.humblebundle.com/store/search?search={q}"
+    if store_slug == "greenman-gaming":
+        return f"https://www.greenmangaming.com/search?q={q}"
+    if store_slug == "gamersgate":
+        return f"https://www.gamersgate.com/games/?query={q}"
+    if store_slug == "fanatical":
+        return f"https://www.fanatical.com/en/search?q={q}"
+    if store_slug == "indiegala":
+        return f"https://www.indiegala.com/search?q={q}"
+    if store_slug == "gamesplanet":
+        return f"https://www.gamesplanet.com/search?query={q}"
+    if store_slug == "gamesload":
+        return f"https://www.gamesload.com/search?query={q}"
+    if store_slug == "dreamgame":
+        return f"https://www.dreamgame.com/search?query={q}"
+    if store_slug == "wingamestore":
+        return f"https://www.wingamestore.com/search?q={q}"
+    if store_slug == "gamebillet":
+        return f"https://www.gamebillet.com/search?q={q}"
     return None
 
 
