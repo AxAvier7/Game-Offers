@@ -24,6 +24,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         if (item) {
                             item.classList.remove('unread');
                         }
+                        btn.remove();
+                        if (!document.querySelector('.notification-item.unread')) {
+                            var badge = document.querySelector('.nav-badge');
+                            if (badge) badge.remove();
+                        }
                     }
                 });
             } else {
@@ -37,6 +42,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         const item = btn.closest('.notification-item');
                         if (item) {
                             item.classList.remove('unread');
+                        }
+                        btn.remove();
+                        if (!document.querySelector('.notification-item.unread')) {
+                            var badge = document.querySelector('.nav-badge');
+                            if (badge) badge.remove();
                         }
                     }
                 });
@@ -67,7 +77,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (r.ok) {
                     document.querySelectorAll('.notification-item.unread').forEach(function(item) {
                         item.classList.remove('unread');
+                        var readBtn = item.querySelector('.mark-read-btn');
+                        if (readBtn) readBtn.remove();
                     });
+                    var badge = document.querySelector('.nav-badge');
+                    if (badge) badge.remove();
                 }
             });
         });
