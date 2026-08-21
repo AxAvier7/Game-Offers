@@ -336,3 +336,28 @@ def deals_json(request):
             "image_url": game.image_url,
         })
     return JsonResponse({"deals": data})
+
+
+@login_required
+def upcoming_deals(request):
+    profile = request.user.profile
+    subscribed_stores = profile.stores.all()
+
+    now = timezone.now()
+    deals = Game.objects.filter(
+        is_on_sale=True,
+        store__in=subscribed_stores,
+        started_at__isnull=False,
+        started_at__lte=now,
+    ).filter(
+        Q(expires_at__isnull=True) | Q(expires_at__gte=now)
+    ).select_related("store").order_by("-started_at")
+
+    paginator = Paginator(deals, 60)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    return render(request, "offers/upcoming.html", {
+        "deals": page_obj.object_list,
+        "page_obj": page_obj,
+        "subscribed_stores": subscribed_stores,
+    })

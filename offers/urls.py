@@ -5,6 +5,7 @@ urlpatterns = [
     path("", views.landing, name="landing"),
     path("register/", views.register_view, name="register"),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("upcoming/", views.upcoming_deals, name="upcoming_deals"),
     path("stores/", views.store_selection, name="store_selection"),
     path("search/", views.search_games, name="search_games"),
     path("refresh/", views.refresh_deals, name="refresh_deals"),

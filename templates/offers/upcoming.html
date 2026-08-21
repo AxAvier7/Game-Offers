@@ -1,0 +1,67 @@
+{% extends "offers/base.html" %}
+{% block title %}Upcoming Deals - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#9200; Upcoming Deals</h2>
+    <span style="color:var(--text-muted);font-size:0.85rem;">Deals sorted by start date (newest first)</span>
+</div>
+
+{% if not subscribed_stores %}
+<div class="empty-state">
+    <div class="icon">&#128722;</div>
+    <h3>No stores selected yet</h3>
+    <p style="margin-bottom:1rem;">Choose which stores you want to track deals from.</p>
+    <a href="{% url 'store_selection' %}" class="btn btn-primary">Select Stores</a>
+</div>
+{% elif not deals %}
+<div class="empty-state">
+    <div class="icon">&#128270;</div>
+    <h3>No upcoming deals found</h3>
+    <p style="margin-bottom:1rem;">Deals with start dates will appear here.</p>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">Go to Dashboard</a>
+</div>
+{% else %}
+<div class="deals-grid">
+    {% for game in deals %}
+    <div class="deal-card">
+        {% if game.image_url %}
+        <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="deal-card-body">
+            <span class="deal-store" style="background:{{ game.store.color }};">
+                {% if game.store.image_url %}<img src="{{ game.store.image_url }}" class="deal-store-logo" alt="">{% endif %}
+                {{ game.store.name }}
+            </span>
+            <h3>{{ game.name }}</h3>
+            <div class="deal-prices">
+                {% if game.current_price == 0 %}
+                <span class="deal-current" style="color:var(--accent);">FREE</span>
+                {% else %}
+                <span class="deal-current">${{ game.current_price }}</span>
+                <span class="deal-original">${{ game.normal_price }}</span>
+                <span class="deal-discount">-{{ game.discount_percent }}%</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="deal-card-footer">
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                {% if game.started_at %}
+                <span class="deal-date" title="Offer started">Started {{ game.started_at|date:"M j, Y" }}</span>
+                {% endif %}
+                {% if game.expires_at %}
+                <span class="deal-expiry" title="Offer ends">Ends {{ game.expires_at|date:"M j, Y" }}</span>
+                {% endif %}
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;">
+                {% if game.deal_url %}
+                <a href="{{ game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% include "offers/_pagination.html" %}
+{% endif %}
+{% endblock %}
