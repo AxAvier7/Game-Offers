@@ -110,3 +110,12 @@ LOGOUT_REDIRECT_URL = 'landing'
 DEPLOY_VERSION = os.environ.get('RAILWAY_GIT_COMMIT_SHA', os.environ.get('GIT_COMMIT_SHA', 'local'))[:8]
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Email (SendGrid SMTP)
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.sendgrid.net'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'apikey'
+EMAIL_HOST_PASSWORD = os.environ.get('SENDGRID_API_KEY', '')
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'GameDeals <noreply@gameoffers.app>')
