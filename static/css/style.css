@@ -365,13 +365,22 @@ a:hover { color: var(--accent-hover); }
 }
 
 .deal-store {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.2rem 0.7rem;
   border-radius: 99px;
   font-size: 0.75rem;
   font-weight: 600;
   color: #fff;
   margin-bottom: 0.8rem;
+}
+
+.deal-store-logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  flex-shrink: 0;
 }
 
 .deal-card-footer {
@@ -457,6 +466,13 @@ a:hover { color: var(--accent-hover); }
 }
 .store-chip span:hover {
   border-color: var(--accent);
+}
+.store-chip-logo {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  vertical-align: middle;
+  margin-right: 0.2rem;
 }
 
 /* ===== SECTION HEADERS ===== */

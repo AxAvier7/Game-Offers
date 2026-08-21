@@ -259,11 +259,15 @@ def refresh_deals(request):
     profile = request.user.profile
     store_slugs = list(profile.stores.values_list("slug", flat=True))
     if not store_slugs:
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"status": "no_stores"})
         messages.warning(request, "Select at least one store first.")
         return redirect("store_selection")
     fetcher = DealFetcher(store_slugs=store_slugs)
     games = fetcher.fetch_all_deals()
     new_deals = create_deals_and_notify(games)
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({"status": "ok", "deals": len(games), "new": len(new_deals)})
     messages.success(request, f"Refreshed! Found {len(games)} deals, {len(new_deals)} new alerts.")
     return redirect("dashboard")
 

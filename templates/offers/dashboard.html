@@ -51,7 +51,10 @@
                     <label class="store-chip">
                         <input type="checkbox" name="store" value="{{ store.slug }}"
                                {% if store.slug in selected_store_slugs or not selected_store_slugs %}checked{% endif %}>
-                        <span>{{ store.name }}</span>
+                        <span>
+                            {% if store.image_url %}<img src="{{ store.image_url }}" class="store-chip-logo" alt="">{% endif %}
+                            {{ store.name }}
+                        </span>
                     </label>
                     {% endfor %}
                     <a href="{% url 'store_selection' %}" class="btn btn-secondary btn-sm">Manage Stores</a>
@@ -89,7 +92,10 @@
         <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
         {% endif %}
         <div class="deal-card-body">
-            <span class="deal-store" style="background:{{ game.store.color }};">{{ game.store.name }}</span>
+            <span class="deal-store" style="background:{{ game.store.color }};">
+                {% if game.store.image_url %}<img src="{{ game.store.image_url }}" class="deal-store-logo" alt="">{% endif %}
+                {{ game.store.name }}
+            </span>
             <h3>{{ game.name }}</h3>
             <div class="deal-prices">
                 <span class="deal-current">${{ game.current_price }}</span>
@@ -120,6 +126,14 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    fetch('{% url "refresh_deals" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    });
+
     var range = document.getElementById('dash-discount-range');
     var value = document.getElementById('dash-discount-value');
     var freeToggle = document.getElementById('dash-free-toggle');

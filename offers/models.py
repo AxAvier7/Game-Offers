@@ -8,6 +8,7 @@ class Store(models.Model):
     slug = models.SlugField(unique=True)
     icon = models.CharField(max_length=50, default="store")
     color = models.CharField(max_length=7, default="#6c5ce7")
+    image_url = models.URLField(blank=True, default="")
     base_url = models.URLField()
     is_active = models.BooleanField(default=True)
 

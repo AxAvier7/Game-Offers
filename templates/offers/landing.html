@@ -76,7 +76,10 @@
         <img src="{{ game.image_url }}" alt="{{ game.name }}" class="deal-card-img" loading="lazy" onerror="this.style.display='none'">
         {% endif %}
         <div class="deal-card-body">
-            <span class="deal-store" style="background:{{ game.store.color }};">{{ game.store.name }}</span>
+            <span class="deal-store" style="background:{{ game.store.color }};">
+                {% if game.store.image_url %}<img src="{{ game.store.image_url }}" class="deal-store-logo" alt="">{% endif %}
+                {{ game.store.name }}
+            </span>
             <h3>{{ game.name }}</h3>
             <div class="deal-prices">
                 {% if game.current_price == 0 %}

@@ -36,6 +36,7 @@ STORE_CONFIGS = {
         "slug": "steam",
         "color": "#1b2838",
         "icon": "steam",
+        "image_url": "/static/img/stores/steam.svg",
         "base_url": "https://store.steampowered.com",
     },
     "epic-games": {
@@ -43,6 +44,7 @@ STORE_CONFIGS = {
         "slug": "epic-games",
         "color": "#0078f2",
         "icon": "epic",
+        "image_url": "/static/img/stores/epic-games.svg",
         "base_url": "https://store.epicgames.com",
     },
     "gog": {
@@ -50,6 +52,7 @@ STORE_CONFIGS = {
         "slug": "gog",
         "color": "#86328a",
         "icon": "gog",
+        "image_url": "/static/img/stores/gog.svg",
         "base_url": "https://www.gog.com",
     },
     "playstation": {
@@ -57,6 +60,7 @@ STORE_CONFIGS = {
         "slug": "playstation",
         "color": "#003791",
         "icon": "playstation",
+        "image_url": "/static/img/stores/playstation.svg",
         "base_url": "https://store.playstation.com",
     },
     "xbox": {
@@ -64,6 +68,7 @@ STORE_CONFIGS = {
         "slug": "xbox",
         "color": "#107c10",
         "icon": "xbox",
+        "image_url": "/static/img/stores/xbox.svg",
         "base_url": "https://www.xbox.com",
     },
     "microsoft-store": {
@@ -71,6 +76,7 @@ STORE_CONFIGS = {
         "slug": "microsoft-store",
         "color": "#0078d4",
         "icon": "microsoft",
+        "image_url": "/static/img/stores/microsoft-store.svg",
         "base_url": "https://www.microsoft.com/store",
     },
     "nintendo": {
@@ -78,6 +84,7 @@ STORE_CONFIGS = {
         "slug": "nintendo",
         "color": "#e60012",
         "icon": "nintendo",
+        "image_url": "/static/img/stores/nintendo.svg",
         "base_url": "https://www.nintendo.com",
     },
     "play-store": {
@@ -85,6 +92,7 @@ STORE_CONFIGS = {
         "slug": "play-store",
         "color": "#01875f",
         "icon": "playstore",
+        "image_url": "/static/img/stores/play-store.svg",
         "base_url": "https://play.google.com",
     },
     "apple-app-store": {
@@ -92,6 +100,7 @@ STORE_CONFIGS = {
         "slug": "apple-app-store",
         "color": "#0d96f6",
         "icon": "apple",
+        "image_url": "/static/img/stores/apple-app-store.svg",
         "base_url": "https://www.apple.com/app-store",
     },
     "ea-app": {
@@ -99,6 +108,7 @@ STORE_CONFIGS = {
         "slug": "ea-app",
         "color": "#fa6308",
         "icon": "ea",
+        "image_url": "/static/img/stores/ea-app.svg",
         "base_url": "https://www.ea.com/ea-app",
     },
     "ubisoft-connect": {
@@ -106,6 +116,7 @@ STORE_CONFIGS = {
         "slug": "ubisoft-connect",
         "color": "#000000",
         "icon": "ubisoft",
+        "image_url": "/static/img/stores/ubisoft-connect.svg",
         "base_url": "https://store.ubisoft.com",
     },
     "battlenet": {
@@ -113,6 +124,7 @@ STORE_CONFIGS = {
         "slug": "battlenet",
         "color": "#148eff",
         "icon": "battlenet",
+        "image_url": "/static/img/stores/battlenet.svg",
         "base_url": "https://shop.battle.net",
     },
     "itch-io": {
@@ -120,6 +132,7 @@ STORE_CONFIGS = {
         "slug": "itch-io",
         "color": "#fa5c5c",
         "icon": "itch",
+        "image_url": "/static/img/stores/itch-io.svg",
         "base_url": "https://itch.io",
     },
     "epic-games-mobile": {
@@ -127,6 +140,7 @@ STORE_CONFIGS = {
         "slug": "epic-games-mobile",
         "color": "#005fcc",
         "icon": "epic-mobile",
+        "image_url": "/static/img/stores/epic-games-mobile.svg",
         "base_url": "https://store.epicgames.com",
     },
     "humble-bundle": {
@@ -134,6 +148,7 @@ STORE_CONFIGS = {
         "slug": "humble-bundle",
         "color": "#c95329",
         "icon": "humble",
+        "image_url": "/static/img/stores/humble-bundle.svg",
         "base_url": "https://www.humblebundle.com",
     },
 }
@@ -142,15 +157,19 @@ STORE_CONFIGS = {
 def get_or_create_stores():
     stores = {}
     for slug, config in STORE_CONFIGS.items():
-        store, _ = Store.objects.get_or_create(
+        store, created = Store.objects.get_or_create(
             slug=slug,
             defaults={
                 "name": config["name"],
                 "color": config["color"],
                 "icon": config["icon"],
+                "image_url": config.get("image_url", ""),
                 "base_url": config["base_url"],
             },
         )
+        if not created and not store.image_url:
+            store.image_url = config.get("image_url", "")
+            store.save(update_fields=["image_url"])
         stores[slug] = store
     return stores
 
