@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django import forms
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
@@ -13,8 +14,50 @@ from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
+from django.core.cache import cache
 from .models import Store, Game, UserProfile, Deal, Notification, SavedDeal
 from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores, PC_STORE_SLUGS
+
+
+def _check_expiring_deals():
+    if cache.get("last_expiry_check"):
+        return
+    cache.set("last_expiry_check", True, 900)
+
+    now = timezone.now()
+    saved = SavedDeal.objects.filter(
+        email_sent=False,
+        game__expires_at__isnull=False,
+        game__expires_at__gt=now,
+    ).select_related("user", "game", "game__store", "user__profile")
+
+    for s in saved:
+        window = timedelta(minutes=s.notify_minutes)
+        alert_at = s.game.expires_at - window
+        if now >= alert_at:
+            email = s.user.profile.get_notification_email()
+            if not email:
+                continue
+            game = s.game
+            try:
+                send_mail(
+                    subject=f"Deal expiring soon: {game.name}",
+                    message=(
+                        f"Hi {s.user.username},\n\n"
+                        f"The deal on {game.name} at {game.store.name} "
+                        f"({game.discount_percent}% off - now ${game.current_price}) "
+                        f"is expiring at {game.expires_at.strftime('%b %d, %Y at %I:%M %p')}.\n\n"
+                        f"Don't miss it: {game.deal_url}\n\n"
+                        f"- GameDeals"
+                    ),
+                    from_email=settings.DEFAULT_FROM_EMAIL,
+                    recipient_list=[email],
+                    fail_silently=True,
+                )
+                s.email_sent = True
+                s.save(update_fields=["email_sent"])
+            except Exception:
+                pass
 
 
 class RegisterForm(UserCreationForm):
@@ -114,6 +157,7 @@ def register_view(request):
 
 @login_required
 def dashboard(request):
+    _check_expiring_deals()
     profile = request.user.profile
     subscribed_stores = profile.stores.all()
 
