@@ -20,7 +20,7 @@
 <h3 style="margin-bottom:1rem;color:var(--accent);">&#128308; Active</h3>
 <div class="watchlist-grid">
     {% for saved in active %}
-    <div class="watchlist-item">
+    <div class="watchlist-item" data-game-id="{{ saved.game.id }}">
         {% if saved.game.image_url %}
         <img src="{{ saved.game.image_url }}" alt="{{ saved.game.name }}" class="watchlist-img" loading="lazy" onerror="this.style.display='none'">
         {% endif %}
@@ -73,7 +73,7 @@
 <h3 style="margin:1.5rem 0 1rem;color:var(--text-muted);">&#9989; Expired / Off Sale</h3>
 <div class="watchlist-grid">
     {% for saved in expired %}
-    <div class="watchlist-item" style="opacity:0.6;">
+    <div class="watchlist-item" data-game-id="{{ saved.game.id }}" style="opacity:0.6;">
         <div class="watchlist-body">
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
                 <div>
