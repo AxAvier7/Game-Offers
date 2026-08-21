@@ -45,6 +45,9 @@
         <div class="deal-card-footer">
             <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
             <div style="display:flex;gap:0.5rem;align-items:center;">
+                {% if user.is_authenticated %}
+                {% include "offers/_save_button.html" %}
+                {% endif %}
                 {% if game.expires_at %}
                 <span class="deal-expiry" title="Offer expires">Ends {{ game.expires_at|timesince }} left</span>
                 {% endif %}

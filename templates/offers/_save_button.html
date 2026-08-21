@@ -1,0 +1,18 @@
+{% load static %}
+<div class="save-deal-wrap">
+    <button class="save-deal-btn{% if game.id in saved_game_ids %} saved{% endif %}" data-game-id="{{ game.id }}" title="Save deal">
+        {% if game.id in saved_game_ids %}&#9733;{% else %}&#9734;{% endif %}
+    </button>
+    <div class="save-deal-dropdown">
+        <span class="save-dropdown-title">Notify before expiry:</span>
+        <button class="save-option" data-minutes="30">30 min</button>
+        <button class="save-option" data-minutes="60">1 hour</button>
+        <button class="save-option" data-minutes="120">2 hours</button>
+        <button class="save-option" data-minutes="360">6 hours</button>
+        <button class="save-option" data-minutes="720">12 hours</button>
+        <button class="save-option" data-minutes="1440">1 day</button>
+        {% if game.id in saved_game_ids %}
+        <button class="save-option save-option-remove" data-minutes="0">Remove from saved</button>
+        {% endif %}
+    </div>
+</div>

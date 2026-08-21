@@ -13,7 +13,7 @@ from django.db.models import Q, Avg
 from django.core.mail import send_mail
 from django.conf import settings
 from django.utils import timezone
-from .models import Store, Game, UserProfile, Deal, Notification
+from .models import Store, Game, UserProfile, Deal, Notification, SavedDeal
 from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores, PC_STORE_SLUGS
 
 
@@ -196,6 +196,7 @@ def dashboard(request):
         "show_free": show_free,
         "current_sort": current_sort,
         "selected_store_slugs": selected_store_slugs,
+        "saved_game_ids": set(SavedDeal.objects.filter(user=request.user).values_list("game_id", flat=True)),
     })
 
 
@@ -247,9 +248,13 @@ def search_games(request):
             Q(name__icontains=query) | Q(slug__icontains=query),
             is_on_sale=True,
         ).filter(Q(expires_at__isnull=True) | Q(expires_at__gte=now)).select_related("store").order_by("-discount_percent")[:30]
+    saved_ids = set()
+    if request.user.is_authenticated:
+        saved_ids = set(SavedDeal.objects.filter(user=request.user).values_list("game_id", flat=True))
     return render(request, "offers/search.html", {
         "query": query,
         "results": results,
+        "saved_game_ids": saved_ids,
     })
 
 
@@ -385,4 +390,85 @@ def upcoming_deals(request):
         "page_obj": page_obj,
         "subscribed_stores": subscribed_stores,
         "current_sort": current_sort,
+        "saved_game_ids": set(SavedDeal.objects.filter(user=request.user).values_list("game_id", flat=True)),
+    })
+
+
+@login_required
+@require_POST
+def toggle_save_deal(request):
+    game_id = request.POST.get("game_id")
+    notify_minutes = int(request.POST.get("notify_minutes", 60))
+
+    valid_times = [0, 30, 60, 120, 360, 720, 1440]
+    if notify_minutes not in valid_times:
+        notify_minutes = 60
+
+    try:
+        game = Game.objects.get(id=game_id)
+    except Game.DoesNotExist:
+        return JsonResponse({"status": "error", "msg": "Game not found"}, status=404)
+
+    if notify_minutes == 0:
+        deleted, _ = SavedDeal.objects.filter(user=request.user, game=game).delete()
+        return JsonResponse({"status": "removed"} if deleted else {"status": "not_found"})
+
+    saved, created = SavedDeal.objects.get_or_create(
+        user=request.user,
+        game=game,
+        defaults={"notify_minutes": notify_minutes},
+    )
+
+    if not created:
+        if saved.notify_minutes == notify_minutes:
+            saved.delete()
+            return JsonResponse({"status": "removed"})
+        else:
+            saved.notify_minutes = notify_minutes
+            saved.email_sent = False
+            saved.save(update_fields=["notify_minutes", "email_sent"])
+            return JsonResponse({"status": "updated", "notify_minutes": notify_minutes})
+    else:
+        return JsonResponse({"status": "saved", "notify_minutes": notify_minutes})
+
+
+@login_required
+@require_POST
+def update_save_notify(request):
+    saved_id = request.POST.get("saved_id")
+    notify_minutes = int(request.POST.get("notify_minutes", 60))
+
+    valid_times = [30, 60, 120, 360, 720, 1440]
+    if notify_minutes not in valid_times:
+        return JsonResponse({"status": "error"}, status=400)
+
+    try:
+        saved = SavedDeal.objects.get(id=saved_id, user=request.user)
+    except SavedDeal.DoesNotExist:
+        return JsonResponse({"status": "error"}, status=404)
+
+    saved.notify_minutes = notify_minutes
+    saved.email_sent = False
+    saved.save(update_fields=["notify_minutes", "email_sent"])
+    return JsonResponse({"status": "ok", "notify_minutes": notify_minutes})
+
+
+@login_required
+def watchlist(request):
+    saved = SavedDeal.objects.filter(
+        user=request.user,
+    ).select_related("game", "game__store").order_by("-created_at")
+
+    now = timezone.now()
+    active = []
+    expired = []
+    for s in saved:
+        if s.game.is_on_sale and (s.game.expires_at is None or s.game.expires_at >= now):
+            active.append(s)
+        else:
+            expired.append(s)
+
+    return render(request, "offers/watchlist.html", {
+        "active": active,
+        "expired": expired,
     })

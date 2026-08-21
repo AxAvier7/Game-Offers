@@ -106,6 +106,7 @@
         <div class="deal-card-footer">
             <span style="color:var(--text-muted);font-size:0.82rem;">Save ${{ game.savings }}</span>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                {% include "offers/_save_button.html" %}
                 {% if game.started_at %}
                 <span class="deal-date" title="Offer started">Starts {{ game.started_at|date:"M j, Y" }}</span>
                 {% endif %}

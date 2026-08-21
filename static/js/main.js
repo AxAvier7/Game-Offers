@@ -108,4 +108,62 @@ document.addEventListener('DOMContentLoaded', function() {
             rangeValue.textContent = this.value + '%';
         });
     }
+
+    function getCsrfToken() {
+        var el = document.querySelector('[name=csrfmiddlewaretoken]');
+        if (el) return el.value;
+        var cookies = document.cookie.split(';');
+        for (var i = 0; i < cookies.length; i++) {
+            var c = cookies[i].trim();
+            if (c.startsWith('csrftoken=')) return c.split('=')[1];
+        }
+        return '';
+    }
+
+    document.querySelectorAll('.save-deal-btn').forEach(function(btn) {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var wrap = this.closest('.save-deal-wrap');
+            wrap.classList.toggle('open');
+        });
+    });
+
+    document.querySelectorAll('.save-option').forEach(function(opt) {
+        opt.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var wrap = this.closest('.save-deal-wrap');
+            var btn = wrap.querySelector('.save-deal-btn');
+            var gameId = btn.dataset.gameId;
+            var minutes = parseInt(this.dataset.minutes);
+
+            var fd = new FormData();
+            fd.append('game_id', gameId);
+            fd.append('notify_minutes', minutes);
+            fetch('/api/toggle-save/', {
+                method: 'POST',
+                body: fd,
+                headers: {'X-CSRFToken': getCsrfToken()}
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                wrap.classList.remove('open');
+                if (data.status === 'saved') {
+                    btn.classList.add('saved');
+                    btn.innerHTML = '&#9733;';
+                } else if (data.status === 'removed') {
+                    btn.classList.remove('saved');
+                    btn.innerHTML = '&#9734;';
+                } else if (data.status === 'updated') {
+                    btn.classList.add('saved');
+                    btn.innerHTML = '&#9733;';
+                }
+            });
+        });
+    });
+
+    document.addEventListener('click', function(e) {
+        document.querySelectorAll('.save-deal-wrap.open').forEach(function(wrap) {
+            if (!wrap.contains(e.target)) wrap.classList.remove('open');
+        });
+    });
 });

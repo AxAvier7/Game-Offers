@@ -1,0 +1,138 @@
+{% extends "offers/base.html" %}
+{% block title %}Saved Deals - GameDeals{% endblock %}
+
+{% block content %}
+<div class="section-header">
+    <h2>&#9733; Saved Deals</h2>
+    <span style="color:var(--text-muted);font-size:0.85rem;">Deals you're watching for expiry alerts</span>
+</div>
+
+{% if not active and not expired %}
+<div class="empty-state">
+    <div class="icon">&#128278;</div>
+    <h3>No saved deals yet</h3>
+    <p style="margin-bottom:1rem;">Click the star &#9734; on any deal to save it and get email alerts before it expires.</p>
+    <a href="{% url 'dashboard' %}" class="btn btn-primary">Browse Deals</a>
+</div>
+{% else %}
+
+{% if active %}
+<h3 style="margin-bottom:1rem;color:var(--accent);">&#128308; Active</h3>
+<div class="watchlist-grid">
+    {% for saved in active %}
+    <div class="watchlist-item">
+        {% if saved.game.image_url %}
+        <img src="{{ saved.game.image_url }}" alt="{{ saved.game.name }}" class="watchlist-img" loading="lazy" onerror="this.style.display='none'">
+        {% endif %}
+        <div class="watchlist-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+                <div>
+                    <span class="deal-store" style="background:{{ saved.game.store.color }};">
+                        {% if saved.game.store.image_url %}<img src="{{ saved.game.store.image_url }}" class="deal-store-logo" alt="">{% endif %}
+                        {{ saved.game.store.name }}
+                    </span>
+                    <h4 style="margin:0.5rem 0 0.3rem;">{{ saved.game.name }}</h4>
+                </div>
+                <div class="watchlist-notify-wrap">
+                    <label class="filter-label" style="margin:0;">Email before:</label>
+                    <select class="filter-select watchlist-notify-select" data-saved-id="{{ saved.id }}">
+                        <option value="30" {% if saved.notify_minutes == 30 %}selected{% endif %}>30 min</option>
+                        <option value="60" {% if saved.notify_minutes == 60 %}selected{% endif %}>1 hour</option>
+                        <option value="120" {% if saved.notify_minutes == 120 %}selected{% endif %}>2 hours</option>
+                        <option value="360" {% if saved.notify_minutes == 360 %}selected{% endif %}>6 hours</option>
+                        <option value="720" {% if saved.notify_minutes == 720 %}selected{% endif %}>12 hours</option>
+                        <option value="1440" {% if saved.notify_minutes == 1440 %}selected{% endif %}>1 day</option>
+                    </select>
+                </div>
+            </div>
+            <div class="deal-prices" style="margin-top:0.5rem;">
+                {% if saved.game.current_price == 0 %}
+                <span class="deal-current" style="color:var(--accent);">FREE</span>
+                {% else %}
+                <span class="deal-current">${{ saved.game.current_price }}</span>
+                <span class="deal-original">${{ saved.game.normal_price }}</span>
+                <span class="deal-discount">-{{ saved.game.discount_percent }}%</span>
+                {% endif %}
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem;flex-wrap:wrap;">
+                {% if saved.game.expires_at %}
+                <span class="deal-expiry">Ends {{ saved.game.expires_at|date:"M j, Y" }}</span>
+                {% endif %}
+                {% if saved.game.deal_url %}
+                <a href="{{ saved.game.deal_url }}" target="_blank" class="btn btn-primary btn-sm">View Deal</a>
+                {% endif %}
+                <button class="btn btn-secondary btn-sm watchlist-remove-btn" data-saved-id="{{ saved.id }}">Remove</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if expired %}
+<h3 style="margin:1.5rem 0 1rem;color:var(--text-muted);">&#9989; Expired / Off Sale</h3>
+<div class="watchlist-grid">
+    {% for saved in expired %}
+    <div class="watchlist-item" style="opacity:0.6;">
+        <div class="watchlist-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem;">
+                <div>
+                    <span class="deal-store" style="background:{{ saved.game.store.color }};">
+                        {% if saved.game.store.image_url %}<img src="{{ saved.game.store.image_url }}" class="deal-store-logo" alt="">{% endif %}
+                        {{ saved.game.store.name }}
+                    </span>
+                    <h4 style="margin:0.5rem 0 0.3rem;">{{ saved.game.name }}</h4>
+                </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;margin-top:0.5rem;">
+                <span style="color:var(--text-muted);font-size:0.82rem;">No longer on sale</span>
+                <button class="btn btn-secondary btn-sm watchlist-remove-btn" data-saved-id="{{ saved.id }}">Remove</button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.watchlist-notify-select').forEach(function(sel) {
+        sel.addEventListener('change', function() {
+            var savedId = this.dataset.savedId;
+            var minutes = this.value;
+            var fd = new FormData();
+            fd.append('saved_id', savedId);
+            fd.append('notify_minutes', minutes);
+            fetch('/api/update-notify/', {
+                method: 'POST',
+                body: fd,
+                headers: {'X-CSRFToken': '{{ csrf_token }}'}
+            });
+        });
+    });
+
+    document.querySelectorAll('.watchlist-remove-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var savedId = this.dataset.savedId;
+            var item = this.closest('.watchlist-item');
+            var fd = new FormData();
+            fd.append('game_id', item.querySelector('[data-game-id]') ? item.querySelector('[data-game-id]').dataset.gameId : '');
+            fd.append('notify_minutes', '0');
+            fetch('/api/toggle-save/', {
+                method: 'POST',
+                body: fd,
+                headers: {'X-CSRFToken': '{{ csrf_token }}'}
+            }).then(function(r) { return r.json(); }).then(function() {
+                item.style.transition = 'opacity 0.3s';
+                item.style.opacity = '0';
+                setTimeout(function() { item.remove(); }, 300);
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

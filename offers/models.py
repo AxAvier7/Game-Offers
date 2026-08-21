@@ -86,3 +86,30 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"Notification for {self.user.username}: {self.deal.game.name}"
+
+
+class SavedDeal(models.Model):
+    NOTIFY_CHOICES = [
+        (30, "30 minutes before"),
+        (60, "1 hour before"),
+        (120, "2 hours before"),
+        (360, "6 hours before"),
+        (720, "12 hours before"),
+        (1440, "1 day before"),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="saved_deals")
+    game = models.ForeignKey(Game, on_delete=models.CASCADE, related_name="saved_by")
+    notify_minutes = models.IntegerField(choices=NOTIFY_CHOICES, default=60)
+    email_sent = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "game")
+
+    def __str__(self):
+        return f"{self.user.username} saved {self.game.name}"
+
+    @property
+    def notify_display(self):
+        return dict(self.NOTIFY_CHOICES).get(self.notify_minutes, "Unknown")

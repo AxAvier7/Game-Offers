@@ -18,6 +18,7 @@
             {% if user.is_authenticated %}
                 <li><a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
                 <li><a href="{% url 'upcoming_deals' %}" class="{% if request.resolver_match.url_name == 'upcoming_deals' %}active{% endif %}">Upcoming</a></li>
+                <li><a href="{% url 'watchlist' %}" class="{% if request.resolver_match.url_name == 'watchlist' %}active{% endif %}">&#9734; Saved</a></li>
                 <li><a href="{% url 'search_games' %}" class="{% if request.resolver_match.url_name == 'search_games' %}active{% endif %}">Search</a></li>
                 <li>
                     <a href="{% url 'notifications' %}" class="{% if request.resolver_match.url_name == 'notifications' %}active{% endif %}">

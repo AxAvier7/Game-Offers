@@ -14,4 +14,7 @@ urlpatterns = [
     path("notifications/mark-all-read/", views.mark_all_read, name="mark_all_read"),
     path("api/save-filter/", views.save_filter_preference, name="save_filter_preference"),
     path("api/deals/", views.deals_json, name="deals_json"),
+    path("api/toggle-save/", views.toggle_save_deal, name="toggle_save_deal"),
+    path("api/update-notify/", views.update_save_notify, name="update_save_notify"),
+    path("watchlist/", views.watchlist, name="watchlist"),
 ]

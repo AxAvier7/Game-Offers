@@ -102,6 +102,9 @@
             <span style="color:var(--accent);font-size:0.82rem;">100% Free!</span>
             {% endif %}
             <div style="display:flex;gap:0.5rem;align-items:center;">
+                {% if user.is_authenticated %}
+                {% include "offers/_save_button.html" %}
+                {% endif %}
                 {% if game.expires_at %}
                 <span class="deal-expiry" title="Offer expires">Ends {{ game.expires_at|timesince }} left</span>
                 {% endif %}
