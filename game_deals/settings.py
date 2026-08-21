@@ -111,11 +111,11 @@ DEPLOY_VERSION = os.environ.get('RAILWAY_GIT_COMMIT_SHA', os.environ.get('GIT_CO
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# Email (SendGrid SMTP)
+# Email (Gmail SMTP)
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.sendgrid.net'
+EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'apikey'
-EMAIL_HOST_PASSWORD = os.environ.get('SENDGRID_API_KEY', '')
+EMAIL_HOST_USER = os.environ.get('GMAIL_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('GMAIL_APP_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'GameDeals <noreply@gameoffers.app>')
