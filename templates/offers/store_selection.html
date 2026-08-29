@@ -73,32 +73,31 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    var checkboxes = document.querySelectorAll('input[name="stores"]');
-
+    var checkboxes = Array.prototype.slice.call(document.querySelectorAll('input[name="stores"]'));
     var selectAllBtn = document.getElementById('select-all-btn');
-    if (selectAllBtn) {
-        var allChecked = function() {
-            return checkboxes.length > 0 && Array.prototype.every.call(checkboxes, function(cb) { return cb.checked; });
-        };
-        var noneChecked = function() {
-            return checkboxes.length === 0 || Array.prototype.every.call(checkboxes, function(cb) { return !cb.checked; });
-        };
-        var updateLabel = function() {
-            selectAllBtn.innerHTML = allChecked() ? '&#10007; Unselect All Stores' : '&#10003; Select All Stores';
-        };
-        selectAllBtn.addEventListener('click', function() {
-            if (allChecked()) {
-                checkboxes.forEach(function(cb) { cb.checked = false; });
-            } else {
-                checkboxes.forEach(function(cb) { cb.checked = true; });
-            }
-            updateLabel();
-        });
-        checkboxes.forEach(function(cb) {
-            cb.addEventListener('change', updateLabel);
-        });
-        updateLabel();
+    if (!selectAllBtn) return;
+
+    function allChecked() {
+        return checkboxes.length > 0 && checkboxes.every(function(cb) { return cb.checked; });
     }
+    function noneChecked() {
+        return checkboxes.length === 0 || checkboxes.every(function(cb) { return !cb.checked; });
+    }
+    function updateLabel() {
+        selectAllBtn.textContent = allChecked() ? '\u2717 Unselect All Stores' : '\u2713 Select All Stores';
+    }
+    selectAllBtn.addEventListener('click', function() {
+        if (allChecked()) {
+            checkboxes.forEach(function(cb) { cb.checked = false; });
+        } else {
+            checkboxes.forEach(function(cb) { cb.checked = true; });
+        }
+        updateLabel();
+    });
+    checkboxes.forEach(function(cb) {
+        cb.addEventListener('change', updateLabel);
+    });
+    updateLabel();
 });
 </script>
 {% endblock %}

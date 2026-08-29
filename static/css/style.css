@@ -292,6 +292,14 @@ a:hover { color: var(--accent-hover); }
 .store-info p {
   font-size: 0.82rem;
   color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.store-info {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ===== DEAL CARDS ===== */
@@ -528,7 +536,7 @@ a:hover { color: var(--accent-hover); }
 /* ===== CHECKBOX CARDS ===== */
 .checkbox-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1rem;
 }
 
@@ -553,6 +561,8 @@ a:hover { color: var(--accent-hover); }
   border-radius: var(--radius);
   cursor: pointer;
   transition: all 0.25s;
+  min-height: 72px;
+  box-sizing: border-box;
 }
 
 .checkbox-card input:checked + label {
