@@ -498,6 +498,19 @@ def update_save_notify(request):
 
 
 @login_required
+@require_POST
+def clear_expired_saved(request):
+    now = timezone.now()
+    expired_saved = SavedDeal.objects.filter(
+        user=request.user,
+    ).filter(
+        Q(game__is_on_sale=False) | Q(game__expires_at__lt=now),
+    )
+    deleted, _ = expired_saved.delete()
+    return JsonResponse({"status": "ok", "deleted": deleted})
+
+
+@login_required
 def watchlist(request):
     saved = SavedDeal.objects.filter(
         user=request.user,

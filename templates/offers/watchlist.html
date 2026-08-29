@@ -71,6 +71,12 @@
 
 {% if expired %}
 <h3 style="margin:1.5rem 0 1rem;color:var(--text-muted);">&#9989; Expired / Off Sale</h3>
+<div class="watchlist-clear-wrap" style="margin-bottom:0.75rem;">
+    <button class="btn btn-secondary btn-sm" id="clear-expired-btn" data-csrf="{{ csrf_token }}" disabled>
+        Remove All Expired
+    </button>
+    <span id="clear-expired-count" style="margin-left:0.5rem;color:var(--text-muted);font-size:0.82rem;">{{ expired|length }} expired</span>
+</div>
 <div class="watchlist-grid">
     {% for saved in expired %}
     <div class="watchlist-item" data-game-id="{{ saved.game.id }}" style="opacity:0.6;">
@@ -133,6 +139,34 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         });
     });
+
+    var clearBtn = document.getElementById('clear-expired-btn');
+    if (clearBtn) {
+        clearBtn.disabled = false;
+        clearBtn.addEventListener('click', function() {
+            if (!confirm('Remove all expired/off-sale deals from your Saved list?')) return;
+            var csrf = clearBtn.dataset.csrf;
+            fetch('/api/clear-expired/', {
+                method: 'POST',
+                headers: {'X-CSRFToken': csrf}
+            }).then(function(r) { return r.json(); }).then(function(data) {
+                var expiredItems = document.querySelectorAll('.watchlist-item');
+                expiredItems.forEach(function(item) {
+                    item.style.transition = 'opacity 0.3s';
+                    item.style.opacity = '0';
+                });
+                setTimeout(function() {
+                    expiredItems.forEach(function(item) { item.remove(); });
+                    var countEl = document.getElementById('clear-expired-count');
+                    if (countEl) countEl.textContent = '0 expired';
+                    var heading = clearBtn.closest('.watchlist-clear-wrap');
+                    if (clearBtn.parentElement.textContent.trim().replace('0 expired','').trim().length === 0) {
+                        heading.remove();
+                    }
+                }, 300);
+            });
+        });
+    }
 });
 </script>
 {% endblock %}
