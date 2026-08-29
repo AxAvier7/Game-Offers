@@ -16,7 +16,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.core.cache import cache
 from .models import Store, Game, UserProfile, Deal, Notification, SavedDeal
-from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores, PC_STORE_SLUGS
+from .services.deal_fetcher import DealFetcher, create_deals_and_notify, get_or_create_stores
 
 
 def _check_expiring_deals():
@@ -278,7 +278,6 @@ def store_selection(request):
     return render(request, "offers/store_selection.html", {
         "stores": stores,
         "profile": profile,
-        "pc_store_slugs": PC_STORE_SLUGS,
     })
 
 
